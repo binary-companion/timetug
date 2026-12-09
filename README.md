@@ -53,8 +53,12 @@ Details: `docs/decisions/0009-duplicate-detection-and-on-device-inference.md`.
 With [Homebrew](https://brew.sh):
 
 ```bash
-brew install --cask binary-companion/tap/timetug
+brew tap binary-companion/tap
+brew trust binary-companion/tap
+brew install --cask timetug
 ```
+
+Current Homebrew refuses to load casks from a tap you have not told it to trust ("Refusing to load cask ... from untrusted tap"), so run `brew trust binary-companion/tap` once after tapping.
 
 Or download the `.dmg` from the [Releases page](https://github.com/binary-companion/timetug/releases), open it and drag
 TimeTug onto the Applications shortcut. Until Apple Developer signing is set up, releases are unsigned
