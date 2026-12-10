@@ -60,10 +60,9 @@ brew install --cask timetug
 
 Current Homebrew refuses to load casks from a tap you have not told it to trust ("Refusing to load cask ... from untrusted tap"), so run `brew trust binary-companion/tap` once after tapping.
 
-Or download the `.dmg` from the [Releases page](https://github.com/binary-companion/timetug/releases), open it and drag
-TimeTug onto the Applications shortcut. Until Apple Developer signing is set up, releases are unsigned
-prereleases: the first time, right-click TimeTug and choose Open. If macOS says the app is damaged, run
-`xattr -dr com.apple.quarantine /Applications/TimeTug.app`.
+Or download the current stable `.dmg` from the [Releases page](https://github.com/binary-companion/timetug/releases),
+open it, and drag TimeTug onto the Applications shortcut. The current stable release is signed and notarized;
+open it normally from Applications.
 
 ## Build
 Requires macOS 14+ to run and Xcode 26 or newer to build (needs [XcodeGen](https://github.com/yonaskolb/XcodeGen):
