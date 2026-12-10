@@ -107,6 +107,26 @@ Order: 0, 1, 2, 3 are sequential. 4 and 5 both need 3 (met on 2026-11-12) and ma
 - [ ] **(owner, phase 5 Task 6)** Publishing: nothing was published. The Swift package is `timetug-shared` itself (root `Package.swift`, product `TimeTugKit`); the Mac pins it by tag after a release. Apple signing: the XCFramework is unsigned; a signature (`codesign` with the team identity) and the App Store privacy manifest need the owner's Apple account and are not set up.
 - [ ] **(follow-up, next major version of `timetug-shared`)** Consolidate the host contract: merge related small foreign traits and optional slots, make slots every host fills required, drop deprecated ones (a major version is the one time breaking hosts is allowed; `docs/bindings.md` of `timetug-shared`, "Foreign traits and the rules for later changes").
 
+## Results
+
+Swift → Rust. Engine harness measurements are medians of three runs on hosted runners with 600 s idle. The harness includes the managed host; its start-to-ready time and memory are not app launch or whole-app measurements.
+
+| Platform | Native engine payload (bytes) | Idle working set (bytes) | Idle CPU (ms / 600 s) | Engine start to ready (ms) |
+|---|---:|---:|---:|---:|
+| Windows x64 | 74,626,048 → 3,534,336 | 18,878,464 → 17,248,256 | 62.5 → 31.2 | 196.3 → 147.4 |
+| Windows ARM64 | 73,146,368 → 3,351,040 | 9,625,600 → 9,199,616 | 93.8 → 31.2 | 571.0 → 162.7 |
+| macOS ARM64 | 7,610,248 → 3,193,904 | 37,650,432 → 37,453,824 | 81.1 → 69.0 | 233.3 → 208.7 |
+
+Source: [Shared engine baselines at `25eb034`](https://github.com/binary-companion/timetug-shared/blob/25eb034110905691b567be1edfdaee6a3114848b/docs/rust-port/baselines.md). The Windows Rust payloads above are the 2.0.0-alpha.1 benchmark builds; the final 2.0.0 package shipped 3,528,704 B (x64) and 3,345,920 B (ARM64), as recorded in the Phase 4 closeout below. The macOS payload is the C harness dylib, not the app’s statically linked XCFramework contribution.
+
+| Platform | App installed size (bytes) | App idle working set at 5 min (bytes) | App idle CPU (s / 600 s) | App start to tray/menu bar (ms) |
+|---|---:|---:|---:|---:|
+| Windows x64 | Not recorded | Not recorded | Not recorded | Not recorded |
+| Windows ARM64 (Phase 4 Parallels trial) | 386,735,028 → 245,672,288 | 211,439,616 / 204,705,792 → 194,736,128 | 0.625 / 2.563 → 2.422 | 792 / 682 → 722 |
+| macOS (Phase 6 app) | Not recorded | Not recorded | Not recorded | Not recorded |
+
+The ARM64 VM used a development package containing both native architectures; the two Swift values are separate batches versus one Rust batch. Idle CPU was inconclusive, not a verified improvement. The x64 development MSIX CI artifact was 143,459,224 → 91,716,806 bytes; compressed package size is not installed size. See the Windows app section of the baseline above and [Phase 4 Task 4](2026-11-10-rust-phase-4-windows-cutover.md). The [Phase 6 Task 9](2026-11-10-rust-phase-6-mac-cutover.md) measurement is not recorded; its closeout entry below distinguishes owner approval from benchmark evidence.
+
 ## Session log
 - 2026-12-10: **phase 7 Task 1 done (owner decision).** Scott set the cutoff "now": **no further 1.x Swift releases after 2026-12-10** (America/Denver), recorded on timetug#224 comment 7585665225. Written into Standing rules above with the older "not frozen" rule kept as historical text and added to Open owner items; the phase 7 plan's Task 1 step is ticked. Nothing else changed: phase 7 Tasks 2 to 6 are not started and each still has its own owner-gated steps (the `1.x` read-only ruleset, repository descriptions).
 - 2026-12-09: phase 6 closed on the owner's record. manual-configuration#12 (closed 2026-11-25, approved) is the only evidence for the owner's Mac engine cutover checks; no measurement numbers were posted on it or on timetug#225, so the approval comment stands in for the unticked boxes. timetug#225 closed to match. Phase 7 (timetug#224) stays not started, waiting on the owner's chosen delay after the Mac major release is public.
