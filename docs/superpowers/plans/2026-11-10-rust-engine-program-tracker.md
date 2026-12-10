@@ -127,6 +127,16 @@ Source: [Shared engine baselines at `25eb034`](https://github.com/binary-compani
 
 The ARM64 VM used a development package containing both native architectures; the two Swift values are separate batches versus one Rust batch. Idle CPU was inconclusive, not a verified improvement. The x64 development MSIX CI artifact was 143,459,224 → 91,716,806 bytes; compressed package size is not installed size. See the Windows app section of the baseline above and [Phase 4 Task 4](2026-11-10-rust-phase-4-windows-cutover.md). The [Phase 6 Task 9](2026-11-10-rust-phase-6-mac-cutover.md) measurement is not recorded; its closeout entry below distinguishes owner approval from benchmark evidence.
 
+### Third-party notices and website text (Phase 7 Task 5, steps 1 and 3)
+
+**Verified from source, not from a released artifact.** Both apps already package the Rust notices from their own pinned engine, so no change is needed.
+
+- **macOS** (`timetug` `5c53998`): `scripts/ci/copy-licence-notices.sh` reads `THIRD-PARTY-NOTICES.md` out of the resolved XCFramework, fails if it is missing or empty, and copies it to `Contents/Resources/Licenses`; `ThirdPartyNotices.swift` shows it in About. The engine’s own packaging script puts the file in the XCFramework.
+- **Windows** (`timetug-windows` `f9a51dd`): the app project copies the resolved NuGet package’s notices to `Assets\Licenses`, and `check-release-package.ps1` fails on a missing or too-small file. `docs/third-party.md` matched the engine’s tagged 2.0.0 notices row for row (106 crates).
+- **Not done:** neither a released `.app` nor `.msix` was inspected. If the distributed bytes must be proven, each release artifact’s notice should be compared with its engine package; no rebuild is needed.
+
+**Website:** neither `website` (`6069192`) nor `timetug`’s `site/` states an install size or names the engine technology. The only matches were a 1 MB log-size note in `privacy.html` and comments citing Swift source files in `style.css`/`README.md`, which are not claims about the shipped engine. No text change is required.
+
 ## Session log
 - 2026-12-10: **phase 7 Task 1 done (owner decision).** Scott set the cutoff "now": **no further 1.x Swift releases after 2026-12-10** (America/Denver), recorded on timetug#224 comment 7585665225. Written into Standing rules above with the older "not frozen" rule kept as historical text and added to Open owner items; the phase 7 plan's Task 1 step is ticked. Nothing else changed: phase 7 Tasks 2 to 6 are not started and each still has its own owner-gated steps (the `1.x` read-only ruleset, repository descriptions).
 - 2026-12-09: phase 6 closed on the owner's record. manual-configuration#12 (closed 2026-11-25, approved) is the only evidence for the owner's Mac engine cutover checks; no measurement numbers were posted on it or on timetug#225, so the approval comment stands in for the unticked boxes. timetug#225 closed to match. Phase 7 (timetug#224) stays not started, waiting on the owner's chosen delay after the Mac major release is public.
