@@ -59,7 +59,7 @@ Order: 0, 1, 2, 3 are sequential. 4 and 5 both need 3 (met on 2026-11-12) and ma
 
 ## Standing rules
 
-- **No further 1.x Swift releases after 2026-12-10** (America/Denver). The owner set this cutoff on 2026-12-10 (timetug#224, comment 7585665225): the last Swift-engine app release is public, so `1.x` of `calendar-connectors` and `timetug-shared` is retired from releasing. The branches are kept read-only for history; tags and published packages are never removed. Phase 7 Task 1 records this; the decision unblocks phase 7 Tasks 2 to 6.
+- **No further 1.x Swift releases after 2026-12-10** (America/Denver). The owner set this cutoff on 2026-12-10 (timetug#224, comment 7585665225): the last Swift-engine app release is public, so `1.x` of `calendar-connectors` and `timetug-shared` is retired from releasing. Keep the branches for history; making them read-only is a separate owner step in Task 2. Never remove tags or published packages. Phase 7 Task 1 records this; the decision unblocks phase 7 Tasks 2 to 6.
 - Historical (until 2026-12-10): The Swift libraries are **not frozen**. Windows and Mac work continues on `main` and releases 1.x. Every pull request to a library's `main` that changes behaviour adds a line to `docs/rust-port/parity-ledger.md` on `v2` (phase 0 adds a pull request template checkbox and a CI reminder). Cutover needs every ledger line checked off.
 - No app release may depend on a `2.0.0-alpha` package.
 - Tags are created only by release workflows. The owner dispatches releases and publishes. The owner has granted agents permission to merge pull requests in all affected repositories (squash-merge, on green CI); agents still never create tags or releases of the libraries.
