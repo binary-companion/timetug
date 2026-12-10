@@ -59,7 +59,8 @@ Order: 0, 1, 2, 3 are sequential. 4 and 5 both need 3 (met on 2026-11-12) and ma
 
 ## Standing rules
 
-- The Swift libraries are **not frozen**. Windows and Mac work continues on `main` and releases 1.x. Every pull request to a library's `main` that changes behaviour adds a line to `docs/rust-port/parity-ledger.md` on `v2` (phase 0 adds a pull request template checkbox and a CI reminder). Cutover needs every ledger line checked off.
+- **No further 1.x Swift releases after 2026-12-10** (America/Denver). The owner set this cutoff on 2026-12-10 (timetug#224, comment 7585665225): the last Swift-engine app release is public, so `1.x` of `calendar-connectors` and `timetug-shared` is retired from releasing. Keep the branches for history; making them read-only is a separate owner step in Task 2. Never remove tags or published packages. Phase 7 Task 1 records this; the decision unblocks phase 7 Tasks 2 to 6.
+- Historical (until 2026-12-10): The Swift libraries are **not frozen**. Windows and Mac work continues on `main` and releases 1.x. Every pull request to a library's `main` that changes behaviour adds a line to `docs/rust-port/parity-ledger.md` on `v2` (phase 0 adds a pull request template checkbox and a CI reminder). Cutover needs every ledger line checked off.
 - No app release may depend on a `2.0.0-alpha` package.
 - Tags are created only by release workflows. The owner dispatches releases and publishes. The owner has granted agents permission to merge pull requests in all affected repositories (squash-merge, on green CI); agents still never create tags or releases of the libraries.
 - Reviews: `deepseek-review` skill. Implementers: Sonnet 5.5.
@@ -76,6 +77,7 @@ Order: 0, 1, 2, 3 are sequential. 4 and 5 both need 3 (met on 2026-11-12) and ma
 
 ## Open owner items
 
+- [x] **(phase 7 Task 1, owner decision, 2026-12-10)** Cutoff for 1.x Swift releases: **no further 1.x Swift releases after 2026-12-10** (America/Denver). Scott set it "now" on 2026-12-10 in timetug#224 (comment 7585665225) after the Mac major release went public; recorded in Standing rules above. Phase 7 Tasks 2 to 6 may proceed; the remaining phase 7 owner items (making `1.x` read-only with a ruleset, repository descriptions) stay listed where their tasks name them.
 - [x] `v2` branches created 2026-11-10 at the baseline tag commits (`calendar-connectors` `3405cdf` = 1.2.0, `timetug-shared` `cd8c445` = 1.8.1), at the owner's request, through the GitHub API.
 - [x] Merge permission for the `v2` branches and the other affected repositories granted by the owner (see Standing rules).
 - [x] Branch protection for `v2` added 2026-11-10 (ruleset "Protect v2" in both libraries, copy of "Protect main"; connectors also requires the six Rust jobs). Done by an agent in phase 3: the Rust jobs were added to the shared ruleset.
@@ -106,6 +108,7 @@ Order: 0, 1, 2, 3 are sequential. 4 and 5 both need 3 (met on 2026-11-12) and ma
 - [ ] **(follow-up, next major version of `timetug-shared`)** Consolidate the host contract: merge related small foreign traits and optional slots, make slots every host fills required, drop deprecated ones (a major version is the one time breaking hosts is allowed; `docs/bindings.md` of `timetug-shared`, "Foreign traits and the rules for later changes").
 
 ## Session log
+- 2026-12-10: **phase 7 Task 1 done (owner decision).** Scott set the cutoff "now": **no further 1.x Swift releases after 2026-12-10** (America/Denver), recorded on timetug#224 comment 7585665225. Written into Standing rules above with the older "not frozen" rule kept as historical text and added to Open owner items; the phase 7 plan's Task 1 step is ticked. Nothing else changed: phase 7 Tasks 2 to 6 are not started and each still has its own owner-gated steps (the `1.x` read-only ruleset, repository descriptions).
 - 2026-12-09: phase 6 closed on the owner's record. manual-configuration#12 (closed 2026-11-25, approved) is the only evidence for the owner's Mac engine cutover checks; no measurement numbers were posted on it or on timetug#225, so the approval comment stands in for the unticked boxes. timetug#225 closed to match. Phase 7 (timetug#224) stays not started, waiting on the owner's chosen delay after the Mac major release is public.
 
 - 2026-11-10: design approved; conventions, tracker and the eight phase plans written (PR 173, merged).
