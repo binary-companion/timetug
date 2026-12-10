@@ -195,7 +195,23 @@ final class AppCoordinator {
         // Loads the ledger and dedup state, requests Apple Calendar access if enabled, builds the sources and
         // refreshes once.
         await engine.start()
+        // `start()` returns only after the first refresh was applied, but the state stream can still be delivering an
+        // earlier partial publish (settings or accounts). Render the settled state before the title is decided again,
+        // then let the title stop waiting: a failed or absent source is a settled empty day, not a blank menu bar.
+        Self.settleInitialLoad(model: model, engine: engine, render: render)
+        updateStatusItem()
         if await Self.opensCalendarsOnLaunch(engine) { openSettings(pane: .calendars) }
+    }
+
+    /// Ends the menu bar title's wait for the initial load. The settled state comes from the engine itself, not from the
+    /// last state the stream delivered: `start()` returning proves the first refresh was applied, while the stream may
+    /// still be handing over a partial publish that predates it. The flag flips after the settled state is rendered, so
+    /// the redraw that follows decides the title from loaded data.
+    static func settleInitialLoad(
+        model: AppModel, engine: any EngineHosting, render: (EngineState) -> Void
+    ) {
+        render(engine.currentState())
+        model.hasCompletedInitialLoad = true
     }
 
     /// Whether launch opens the Calendars pane: only when no calendar is chosen for takeovers.
@@ -286,7 +302,9 @@ final class AppCoordinator {
 
     private func updateStatusItem() {
         let now = Date()
-        statusItem?.setTitle(EngineModelMirror.statusTitle(lastState, mode: settings.menuBarMode, now: now))
+        statusItem?.setTitle(EngineModelMirror.statusTitle(
+            lastState, mode: settings.menuBarMode, now: now,
+            initialLoadCompleted: model.hasCompletedInitialLoad))
         statusItem?.setIconState(EngineModelMirror.iconState(lastState, now: now))
     }
 
