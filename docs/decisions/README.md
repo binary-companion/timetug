@@ -4,7 +4,7 @@ ADRs record rationale and may describe the state when written. The [architecture
 
 | ADR | Area | Status | Relevant verification |
 |---|---|---|---|
-| [0001](0001-swift-and-native-stack.md) | Swift/native app | Current | `verify.sh app` |
+| [0001](0001-swift-and-native-stack.md) | Swift/native app | Current for the Mac app; the shared-library part is superseded in part by 0022 and 0023 | `verify.sh app` |
 | [0002](0002-core-source-app-boundaries.md) | Core/source/app boundaries | Current | `verify.sh all` |
 | [0003](0003-current-day-window-with-lead-buffer.md) | Day window | Current | `verify.sh packages` |
 | [0004](0004-conference-link-allowlist.md) | Join URLs | Historical: see 0013 and current JoinURLPolicy | Core and connector tests |
@@ -15,7 +15,7 @@ ADRs record rationale and may describe the state when written. The [architecture
 | [0009](0009-duplicate-detection-and-on-device-inference.md) | Dedup/inference | Current | Core and inference tests |
 | [0010](0010-widgets-app-group-and-snapshot.md) | Widgets | Current | App tests, team-signed manual check |
 | [0011](0011-sparkle-updates-and-beta-channel.md) | Updates | Current | release shell/Python suites |
-| [0012](0012-calendar-connector-library.md) | Portable sources | Current; library now includes MicrosoftCalendar and writes | connector tests |
+| [0012](0012-calendar-connector-library.md) | Portable sources | Current; library now includes MicrosoftCalendar and writes. Superseded in part by 0022 and 0023: the library is Rust, and "dependency-free" is a fixed short crate list | connector tests |
 | [0013](0013-conference-links-in-connector-library.md) | Link detection | Current | connector tests |
 | [0014](0014-reminder-model.md) | Reminders | Current | connector tests |
 | [0015](0015-recurrence-model.md) | Recurrence | Current | connector tests |

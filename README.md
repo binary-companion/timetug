@@ -76,12 +76,12 @@ xcodegen generate --spec Apps/macOS/project.yml
 xcodebuild -project Apps/macOS/TimeTug.xcodeproj -scheme TimeTug -destination 'platform=macOS' build
 ```
 
-Core logic tests live in the [timetug-shared](https://github.com/binary-companion/timetug-shared) repository (`swift test` there).
+Core and engine logic tests live in the [timetug-shared](https://github.com/binary-companion/timetug-shared) repository (`cargo test --workspace --locked` there; the Mac app consumes it through the `TimeTugKit` Swift package).
 
 Apple Intelligence adapter tests: `swift test --package-path Packages/AppleIntelligenceInference`
 
 ## Architecture
-`TimeTugCore` and `CalendarBridge` (portable logic, including the merge rules; the [timetug-shared](https://github.com/binary-companion/timetug-shared) repository), `Packages/EventKitSource` (Apple Calendar),
+The portable engine (calendar logic, merge rules, takeovers; Rust, in the [timetug-shared](https://github.com/binary-companion/timetug-shared) repository, reached through `TimeTugKit`), `Packages/EventKitSource` (Apple Calendar),
 `Packages/AppleIntelligenceInference` (on-device Apple Intelligence adapter for merging), `Apps/macOS` (the app).
 See `docs/architecture.md`. Agents and contributors: read `AGENTS.md`.
 

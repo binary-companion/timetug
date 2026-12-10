@@ -12,13 +12,13 @@ Two libraries live outside `timetug` (public, released as plain `X.Y.Z` tags, wh
 
 `timetug` pins a released `X.Y.Z` of `timetug-shared` only, in `Apps/macOS/project.yml` (`exactVersion`, key `TimeTugShared`, product `TimeTugKit`; the connectors come inside it); the local packages say `from:`. The Mac builds with no Rust toolchain: the XCFramework is prebuilt. Rust is needed only in a library checkout.
 
-## Which branch: `1.x` (Swift) or `main` (Rust)
+## Which branch: `main` (Rust); `1.x` is retired
 
 Since the Rust cutover (both libraries released **2.0.0** on 2026-11-14, phase 4 of the Rust engine program), each library has two lines:
 
 - `main` is the Rust library (2.x). Rust changes go to `main`; a merge to `main` releases `2.Y.Z`. The Windows app takes `TimeTug.Engine` 2.x from nuget.org. In Rust the steps below read `cargo test --workspace --locked` for `swift test`.
-- `1.x` is the last Swift state. The Mac app moved to `TimeTugKit` 2.x in phase 6 (ADR 0023) and no longer uses it, so **a change for the Mac goes to `main` in Rust**, never to `1.x`. The `1.x` branches stay for history and for old Mac builds only. Before the cutover release ships, a Swift fix for the last Swift Mac release can still go to a pull request against `1.x` (and needs the same change in Rust on `main`).
-- A `calendar-connectors` 1.x release also dispatches to `timetug-shared`, whose default branch is now Rust: its bump workflow refuses the downgrade (a red run, no pull request). Ignore it; a Swift `timetug-shared` that needs the connector fix is bumped by hand on `1.x` (`scripts/ci/bump-resolved.py` in a pull request to `1.x`).
+- `1.x` is the last Swift state. The Mac app moved to `TimeTugKit` 2.x in phase 6 (ADR 0023) and no longer uses it, so **a change for the Mac goes to `main` in Rust**, never to `1.x`. The `1.x` branches are retired (cutoff 2026-12-10, timetug#224): kept for history only, no routine fixes, and a merge to them no longer releases.
+- A 1.x release now needs a deliberate dispatch (type `release 1.x`) and no longer notifies the dependents. If one is ever made, bump any dependent by hand; do not expect a bump pull request.
 
 ## Change the connector library
 
