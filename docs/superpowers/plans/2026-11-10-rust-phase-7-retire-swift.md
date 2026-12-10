@@ -28,7 +28,7 @@
 
 ### Task 1: Owner decision
 
-- [ ] **Step 1: (owner)** Write in the tracker's Standing rules: "No further 1.x Swift releases after <date>." Add to owner items; stop until present.
+- [x] **Step 1: (owner)** Write in the tracker's Standing rules: "No further 1.x Swift releases after <date>." Add to owner items; stop until present.
 
 ### Task 2: Stop the 1.x release paths
 
