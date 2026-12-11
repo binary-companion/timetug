@@ -16,9 +16,13 @@ enum EngineModelMirror {
         assign(state.settings.takeover.leadTime, to: \.leadTime, of: model)
     }
 
-    /// The text next to the menu bar icon for `state` at `now`.
-    static func statusTitle(_ state: EngineState, mode: MenuBarDisplayMode, now: Date) -> String? {
-        TimeFormatting.statusTitle(mode: mode, next: state.agenda.next, now: now)
+    /// The text next to the menu bar icon for `state` at `now`. Before the engine's initial load finished, the agenda
+    /// is a placeholder or a partial publish rather than a loaded day, so next-meeting mode shows the icon alone.
+    static func statusTitle(
+        _ state: EngineState, mode: MenuBarDisplayMode, now: Date, initialLoadCompleted: Bool
+    ) -> String? {
+        if mode == .nextMeeting, !initialLoadCompleted { return nil }
+        return TimeFormatting.statusTitle(mode: mode, next: state.agenda.next, now: now)
     }
 
     /// The menu bar icon for `state` at `now`.

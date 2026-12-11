@@ -20,4 +20,7 @@ final class AppModel: ObservableObject {
     @Published var candidates: [String: [TimeTugCalendarEvent]] = [:]
     /// How the popup cards are drawn; mirrors the setting.
     @Published var popupCardStyle: PopupCardStyle = .defaultStyle
+    /// Whether the engine's initial load finished (`start()` returned). Until then `agenda` is a placeholder or a
+    /// partial publish, not a loaded day, so the menu bar shows the icon alone instead of claiming "No Meetings".
+    @Published var hasCompletedInitialLoad = false
 }

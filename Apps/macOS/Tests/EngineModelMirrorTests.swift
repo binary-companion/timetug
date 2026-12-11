@@ -58,13 +58,19 @@ final class EngineModelMirrorTests: XCTestCase {
 
     func testTheStatusItemFollowsTheNextMeeting() {
         let soon = state(events: [event(startingIn: 300, title: "Standup")])
-        XCTAssertEqual(EngineModelMirror.statusTitle(soon, mode: .countdown, now: now), "5m")
-        XCTAssertEqual(EngineModelMirror.statusTitle(soon, mode: .nextMeeting, now: now), "Standup · 5m")
-        XCTAssertNil(EngineModelMirror.statusTitle(soon, mode: .iconOnly, now: now))
+        XCTAssertEqual(
+            EngineModelMirror.statusTitle(soon, mode: .countdown, now: now, initialLoadCompleted: true), "5m")
+        XCTAssertEqual(
+            EngineModelMirror.statusTitle(soon, mode: .nextMeeting, now: now, initialLoadCompleted: true),
+            "Standup · 5m")
+        XCTAssertNil(
+            EngineModelMirror.statusTitle(soon, mode: .iconOnly, now: now, initialLoadCompleted: true))
         XCTAssertEqual(EngineModelMirror.iconState(soon, now: now), .soon)
 
         let later = state(events: [event(startingIn: 3600)])
         XCTAssertEqual(EngineModelMirror.iconState(later, now: now), .idle)
-        XCTAssertEqual(EngineModelMirror.statusTitle(.empty, mode: .nextMeeting, now: now), "No Meetings")
+        XCTAssertEqual(
+            EngineModelMirror.statusTitle(.empty, mode: .nextMeeting, now: now, initialLoadCompleted: true),
+            "No Meetings")
     }
 }
