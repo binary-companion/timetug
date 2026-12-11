@@ -7,7 +7,7 @@ options:
 packages:
   TimeTugShared:
     url: https://github.com/binary-companion/timetug-shared
-    exactVersion: 2.1.10
+    exactVersion: 2.1.11
   EventKitSource:
     path: ../../Packages/EventKitSource
   AppleIntelligenceInference:
