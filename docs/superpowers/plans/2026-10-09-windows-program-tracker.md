@@ -34,6 +34,8 @@ Status values: `not started`, `planning`, `in progress`, `blocked` (say on what)
 | 9 Store 1.0 | not started | spec section 6 | to write | |
 | Deferred: signed website download | not started | spec section 6 | trigger not met | |
 
+**Engine (2026-12-10):** from `TimeTug.Engine` 2.0.0 the engine is Rust (one native `TimeTugEngineC.dll` per architecture); the Swift 1.x libraries are retired. Earlier rows below describe the Swift-era work as it was. Current program tracker: [Rust engine program](2026-11-10-rust-engine-program-tracker.md).
+
 Order: S first. A and 1.5 can run alongside S. Phase 0 needs the 1.5 domain live. Phases 1 to 5 are sequential; 6, 7 and 8 follow 5 in any order; 9 needs 5, 6 and 7.
 
 ## Now

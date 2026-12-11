@@ -18,7 +18,7 @@ Window, overlay and status item behavior is verified by hand: `docs/manual-tests
 ## Repository layout
 - `Packages/EventKitSource`: Apple Calendar adapter (macOS only).
 - `Packages/CalendarApple`, `Packages/AppleIntelligenceInference`: Apple adapters for the connector library and the on-device model.
-- Core logic (`TimeTugCore`, `CalendarBridge`) is its own repository, [binary-companion/timetug-shared](https://github.com/binary-companion/timetug-shared); a change to it is a pull request there, followed by a pin bump here.
+- The portable engine (Rust: core logic, the calendar bridge and the engine) is its own repository, [binary-companion/timetug-shared](https://github.com/binary-companion/timetug-shared); a change to it is a pull request there, followed by a pin bump here.
 - `Apps/macOS`: AppKit/SwiftUI shell; the Xcode project is generated from `Apps/macOS/project.yml`.
 - `artwork/`: brand images (not open source, see Licensing).
 - `docs/`: architecture, decision records (`docs/decisions/`), manual tests, release process.

@@ -6,9 +6,9 @@ TimeTug is a macOS menu bar app that takes over the screen before meetings. Star
 `docs/architecture.md`; the 2026-09-18 core design is historical where later decisions differ.
 
 ## Layout
-- `TimeTugCore` (the [timetug-shared](https://github.com/binary-companion/timetug-shared) repository, `Sources/TimeTugCore`; consumed by released version, ADR 0020): pure Swift, platform-neutral logic. NO UI or Apple-only imports.
+- The portable engine (the [timetug-shared](https://github.com/binary-companion/timetug-shared) repository; Rust crates, consumed here by released version through the `TimeTugKit` Swift package, ADRs 0020, 0022 and 0023): platform-neutral logic. NO UI or Apple-only imports.
 - `Packages/EventKitSource`: Apple Calendar adapter (macOS only); speaks the library's `CalendarSource`.
-- `calendar-connectors` (its own repository, consumed by released version; ADR 0012): portable connector library, no external dependencies, pure Swift that builds on Linux. Products: `CalendarCore` (model, `CalendarSource`, `ConnectorKind`, `ChangeMonitor`, `AllDay`, `ConferenceDetector`, connection/sync stores and optional write API), `CalendarOAuth` (OAuth PKCE and refresh), `GoogleCalendar`, `MicrosoftCalendar`, `ICalendar`, `CalDAVCalendar`, `ICalSubscription` and `CalendarTestSupport`. Imports nothing from TimeTug. The host app supplies credential storage, OAuth interaction and persistence; Microsoft sign-in remains read-only (ADR 0017) while library write code remains available.
+- `calendar-connectors` (its own repository, consumed by released version; ADR 0012): portable connector library, Rust, consumed through the engine (ADR 0022). Products: `CalendarCore` (model, `CalendarSource`, `ConnectorKind`, `ChangeMonitor`, `AllDay`, `ConferenceDetector`, connection/sync stores and optional write API), `CalendarOAuth` (OAuth PKCE and refresh), `GoogleCalendar`, `MicrosoftCalendar`, `ICalendar`, `CalDAVCalendar`, `ICalSubscription` and `CalendarTestSupport`. Imports nothing from TimeTug. The host app supplies credential storage, OAuth interaction and persistence; Microsoft sign-in remains read-only (ADR 0017) while library write code remains available.
 - `CalendarBridge` (`timetug-shared`, `Sources/CalendarBridge`): minimal glue. `EventMapper` wraps library events in `TimeTugCalendarEvent` (drops cancelled ones, adds calendar info); `ConnectedSource` adapts a library source to Core's source protocol and translates errors and changes.
 - `Packages/CalendarApple`: Apple-side adapters for the library (Keychain `CredentialStore`, loopback OAuth interaction, `WebAuthenticationSessionPresenter` (the `ASWebAuthenticationSession` sign-in sheet), `CryptoKitSHA256`, injected in `AppConnectors.swift`).
 - `Packages/AppleIntelligenceInference`: Apple on-device model adapter for duplicate detection (macOS 26+, compile-guarded). Only place with Foundation Models imports.
@@ -23,11 +23,11 @@ TimeTug is a macOS menu bar app that takes over the screen before meetings. Star
 - Dependencies point toward Core and the connector library. The current module graph is in `docs/architecture.md` and enforced by `scripts/ci/check-architecture.sh`; keep both current when adding a package. The app owns source configuration UI and credential storage. Source packages contain no UI.
 - Time is always passed in (`now: Date`); never call `Date()` inside Core logic.
 - Core has no display strings. Formatting belongs to the front end.
-- Every Core behavior has a Swift Testing test. Write the failing test first.
+- Every engine behavior has a Rust test in `timetug-shared`. Write the failing test first.
 - Record significant decisions in `docs/decisions/` (ADR, one file each).
 
 ## Commands
-- Core and Bridge tests (and the dedup benchmark, `scripts/benchmarks/run-dedup.sh`) run from a `timetug-shared` checkout: `swift test` there. They also run on Linux, Windows x64 and Windows ARM64 in that repository's CI.
+- Core and Bridge tests (and the dedup benchmark, `scripts/benchmarks/run-dedup.sh`) run from a `timetug-shared` checkout: `cargo test --workspace --locked` there. They also run on Linux, Windows x64 and Windows ARM64 in that repository's CI.
 - EventKitSource tests: `swift test --package-path Packages/EventKitSource`
 - Apple adapter tests: `swift test --package-path Packages/CalendarApple`
 - Connector and engine tests run in `timetug-shared` (`cargo test`). To exercise a local change to `timetug-shared` in the app, use `scripts/dev/use-local-library.sh timetug-shared <checkout path>` (it builds the checkout's XCFramework when missing); never commit its output.
