@@ -88,14 +88,25 @@
         who has the link can read the same feed, so treat it like a password, and revoke or replace it at the
         service if it leaks. TimeTug only sends the link to the address it names.</li>
       <li><strong>An on-device Apple Intelligence model, only if you turn it on (Mac only).</strong> Settings › Calendars
-        has an opt-in, off-by-default, Beta feature that asks your Mac's own on-device model whether two
-        ambiguous events are the same meeting, to avoid double-tugging you. It requires macOS 26 on a
-        supported Mac. For each pair of events it is shown their titles, times, calendar names, and, where they
-        exist, locations, the names of attendees (not email addresses) and the start of the notes. It runs
-        entirely on your Mac, answers with one word (same, different or unsure), and nothing about your
-        calendar leaves your Mac for this. Your calendar data is never used to train or improve any AI or
-        machine-learning model.</li>
+        has an opt-in, off-by-default, Beta feature (labelled <em>Find duplicates with on-device intelligence</em>)
+        that asks your Mac's own on-device model whether two ambiguous events are the same meeting, to avoid
+        double-tugging you. It requires macOS 26 on a supported Mac. For each pair of events it is shown their
+        titles, times, calendar names, and, where they exist, locations, the names of attendees (not email
+        addresses) and the start of the notes. It is also shown your own earlier same/different corrections
+        (their titles and a note of what details each event had) and timing facts that TimeTug's rules work out,
+        such as how far apart the events start and how much they overlap. It runs entirely on your Mac, answers
+        with one word (same, different or unsure), and nothing about your calendar leaves your Mac for this.
+        Your calendar data is never used to train or improve any AI or machine-learning model.</li>
     </ul>
+    <p>The only AI that TimeTug comes set up to use is that on-device model, and being set up is not the same
+      as being on: it stays off until you turn it on. TimeTug would only use an external AI service, including
+      Apple's Private Cloud Compute, if you chose to turn one on, and none is available today. If the model
+      isn't available, or you leave it off, TimeTug uses its ordinary rules only and sends no calendar data to
+      any cloud service for this.</p>
+    <p>You can always see and undo a merge. Merged entries show how they were merged ("Merged with Apple
+      Intelligence" or "Merged manually") and expand to list each event with its calendar and time. Use
+      <em>Split off</em> to pull one event out, or <em>Unmerge all</em> to undo a merge. TimeTug remembers
+      your corrections; <em>Forget learned corrections</em> in Settings › Calendars clears them.</p>
 
     <h2>What TimeTug keeps on your computer</h2>
     <p>Everything below stays on your Mac or Windows PC. TimeTug has no TimeTug account, and it doesn't upload,
@@ -278,8 +289,8 @@
           Third-party access</a>; for Microsoft, in your Microsoft account's app permissions; for iCloud, by
         deleting the app-specific password at
         <a href="https://account.apple.com" target="_blank" rel="noopener">account.apple.com</a>.</li>
-      <li><strong>Turn off Apple Intelligence matching</strong> (Mac) anytime in Settings › Calendars; TimeTug
-        falls back to rules-only matching.</li>
+      <li><strong>Turn off Apple Intelligence matching</strong> (Mac) anytime in Settings › Calendars (<em>Find
+          duplicates with on-device intelligence</em>); TimeTug falls back to rules-only matching.</li>
       <li><strong>Remove local data entirely.</strong> Quit TimeTug and disconnect your accounts (which clears
         the Keychain items), then delete <code>~/Library/Application Support/TimeTug/</code>. Uninstalling the
         app on its own does not remove those files or Keychain items, so do this first. <strong>On
