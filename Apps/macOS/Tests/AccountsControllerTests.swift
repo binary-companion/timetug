@@ -267,8 +267,7 @@ final class AccountsControllerTests: XCTestCase {
         http.serve(feed: "", status: 404)
         let prompter = CredentialPrompter()
         var config = AppConnectors.makeConfig(
-            dataDirectory: FakeEngineHost.temporaryDirectory(), google: nil, microsoft: nil, textGeneration: false)
-        config.systemCalendar = false
+            dataDirectory: FakeEngineHost.temporaryDirectory(), google: nil, microsoft: nil)
         addTeardownBlock { try? FileManager.default.removeItem(atPath: config.dataDirectory) }
         let host = FakeEngineHost.interfaces(
             authorization: FakeAuthorization(prompt: { fields in try await prompter.prompt(fields) }),

@@ -5,7 +5,7 @@ let package = Package(
     name: "EventKitSource",
     platforms: [.macOS(.v14)],
     products: [.library(name: "EventKitSource", targets: ["EventKitSource"])],
-    dependencies: [.package(url: "https://github.com/binary-companion/timetug-shared", from: "2.1.1")],
+    dependencies: [.package(url: "https://github.com/binary-companion/timetug-shared", from: "3.0.0")],
     targets: [
         .target(
             name: "EventKitSource",

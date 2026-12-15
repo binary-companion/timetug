@@ -5,7 +5,7 @@ let package = Package(
     name: "CalendarApple",
     platforms: [.macOS(.v14)],
     products: [.library(name: "CalendarApple", targets: ["CalendarApple"])],
-    dependencies: [.package(url: "https://github.com/binary-companion/timetug-shared", from: "2.1.1")],
+    dependencies: [.package(url: "https://github.com/binary-companion/timetug-shared", from: "3.0.0")],
     targets: [
         .target(name: "CalendarApple", dependencies: [.product(name: "TimeTugKit", package: "timetug-shared")],
                 swiftSettings: [.swiftLanguageMode(.v5)]),

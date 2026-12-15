@@ -22,11 +22,16 @@ for path in ('docs/architecture.md', 'docs/development.md', 'docs/release.md',
              'scripts/dev/verify.sh', 'Apps/macOS/project.yml'):
     read(path)
 
-# The engine enables the providers through EngineConfig (TimeTugKit); the app passes the system calendar and the
-# OAuth clients of the build.
+# The engine enables the providers through EngineConfig (TimeTugKit); the app passes the OAuth clients of the build.
+# Since timetug-shared 3.0 a capability is offered by passing its adapter (EngineHostInterfaces), not by a flag: the
+# app always passes the EventKit source and never an external token broker.
 config = read('Apps/macOS/Sources/AppConnectors.swift')
-for field in ('googleClient: google', 'microsoftClient: microsoft', 'systemCalendar: true'):
+for field in ('googleClient: google', 'microsoftClient: microsoft', 'externalTokens: nil',
+              'systemCalendar: systemCalendar'):
     require(field in config, f'engine config field missing: {field}')
+for flag in ('textGeneration:', 'externalTokens: true', 'externalTokens: false', 'systemCalendar: true',
+             'systemCalendar: false'):
+    require(flag not in config, f'removed EngineConfig flag still set (timetug-shared 3.0): {flag}')
 # The Microsoft scope and Google/Microsoft write-capability checks moved with the library
 # (binary-companion/calendar-connectors, scripts/ci/check-repository-contracts.py).
 eventkit = 'Packages/EventKitSource/Sources/EventKitSource'
