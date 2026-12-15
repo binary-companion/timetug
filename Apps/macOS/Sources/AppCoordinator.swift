@@ -35,7 +35,9 @@ final class AppCoordinator {
         #endif
     }
 
-    private let eventKit = EventKitSource()
+    /// The Mac's EventKit source and Apple Intelligence model; tests hand in fakes to check what reaches the engine.
+    private let systemCalendar: any SystemCalendarSource
+    private let makeTextGenerator: () -> (any TextGenerator)?
     /// Tests hand in a fake; the app builds the real engine on first use.
     private let injectedEngine: (any EngineHosting)?
     private lazy var engine: any EngineHosting = injectedEngine ?? makeEngine()
@@ -84,19 +86,24 @@ final class AppCoordinator {
                      onForgetCorrections: { [weak self] in self?.forgetCorrections() })
     }
 
-    init(engine: (any EngineHosting)? = nil) {
+    init(
+        engine: (any EngineHosting)? = nil,
+        textGenerator: @escaping () -> (any TextGenerator)? = AppleIntelligence.makeTextGenerator,
+        systemCalendar: any SystemCalendarSource = EventKitSource()
+    ) {
         injectedEngine = engine
+        makeTextGenerator = textGenerator
+        self.systemCalendar = systemCalendar
     }
 
     /// Builds the Rust engine from this build's settings and the Mac's adapters. A configuration the engine refuses
     /// (the only one that can differ between Macs is the system time zone's name) falls back to UTC rather than
     /// leaving the app without an engine.
     private func makeEngine() -> any EngineHosting {
-        let textGenerator = AppleIntelligence.makeTextGenerator()
         var config = AppConnectors.makeConfig(
             dataDirectory: AppSupportFiles.directory(), google: GoogleOAuthSettings.config(),
             microsoft: MicrosoftOAuthSettings.config())
-        let host = makeHost(textGenerator: textGenerator)
+        let host = makeEngineHost()
         do {
             return try ObservedEngine { observer in try Engine(config: config, host: host, observer: observer) }
         } catch {
@@ -111,11 +118,11 @@ final class AppCoordinator {
     }
 
     /// The engine's host services: today's settings keys, Keychain, sign-in UI, HTTP and the Mac adapters.
-    private func makeHost(textGenerator: (any TextGenerator)?) -> EngineHostInterfaces {
+    func makeEngineHost() -> EngineHostInterfaces {
         AppConnectors.makeHost(
             credentials: credentials, authorization: interaction, signIn: credentialPrompter, settings: settings.storage,
-            http: URLSessionHTTPTransport(), diagnostics: engineDiagnostics, textGenerator: textGenerator,
-            systemCalendar: eventKit)
+            http: URLSessionHTTPTransport(), diagnostics: engineDiagnostics, textGenerator: makeTextGenerator(),
+            systemCalendar: systemCalendar)
     }
 
     /// Another copy of TimeTug was opened and left (or was replaced by this one): show the hint unless this pair of

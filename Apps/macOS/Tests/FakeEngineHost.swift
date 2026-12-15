@@ -54,14 +54,17 @@ final class FakeSignIn: SignInPrompting, @unchecked Sendable {
     func lastNonSecretValues() async -> [String: String]? { nil }
 }
 
-/// A system calendar source with no calendars. Tests that pass it leave `systemCalendarEnabled` off, so the engine never
-/// reads it; it stands in for `EventKitSource` without touching the calendar store or its permission prompt.
+/// A system calendar source with the calendars it is given (none by default). Tests that pass it with
+/// `systemCalendarEnabled` off never have the engine read it; it stands in for `EventKitSource` without touching the
+/// calendar store or its permission prompt.
 final class FakeSystemCalendar: SystemCalendarSource, @unchecked Sendable {
+    private let descriptors: [CalendarDescriptor]
+    init(calendars: [CalendarDescriptor] = []) { descriptors = calendars }
     func id() -> String { "fake-system" }
     func displayName() -> String { "Fake Calendar" }
     func capabilities() -> SourceCapabilities { SourceCapabilities() }
     func requestAccess() async {}
-    func calendars() async throws -> [CalendarDescriptor] { [] }
+    func calendars() async throws -> [CalendarDescriptor] { descriptors }
     func eventsIn(start: Date, end: Date) async throws -> [CalendarEvent] { [] }
     func series(id: String, calendarId: String) async throws -> CalendarSeries { throw HostError.Denied }
     func create(draft: EventDraft, calendarId: String, notify: NotifyPolicy) async throws -> CalendarEvent { throw HostError.Denied }

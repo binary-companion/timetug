@@ -4,9 +4,12 @@ import XCTest
 @testable import TimeTug
 
 /// The `timetug-shared` 3.0 adoption must not touch a byte on disk or move an instant across the bridge: the app can roll
-/// back to a 2.x build (or forward again) with no migration. These tests use only API that is the same in 2.x and 3.0
-/// and their expected bytes were captured from the released 2.1.11 engine, so the same file passes against both. Green
-/// on 2.x and on 3.0 means each version reads what the other wrote and writes it back unchanged.
+/// back to a 2.x build (or forward again) with no migration. The expected bytes were captured from the released 2.1.11
+/// engine, so what is pinned is 2.1.11's output. The persisted-format tests (the ledger and dedup rewrites) were run
+/// unchanged against both 2.1.11 and the 3.0 candidate and passed on both; that held at 7d77982, where the file used
+/// only API common to the two. At the branch tip the file builds against 3.0 only (its `EngineConfig` has no
+/// `textGeneration`/`systemCalendar` flags), so it no longer compiles against 2.x as it stands. Green on 3.0 means it
+/// reads what 2.1.11 wrote and writes it back unchanged.
 ///
 /// Inputs use far-future reference-date numbers (seconds since 2001-01-01, Foundation's `Date` zero) so the ledger's
 /// pruning (`end > now`, `recordedAt` within seven days) never makes them stale.
