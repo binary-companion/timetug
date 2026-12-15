@@ -54,6 +54,33 @@ final class FakeSignIn: SignInPrompting, @unchecked Sendable {
     func lastNonSecretValues() async -> [String: String]? { nil }
 }
 
+/// A system calendar source with no calendars. Tests that pass it leave `systemCalendarEnabled` off, so the engine never
+/// reads it; it stands in for `EventKitSource` without touching the calendar store or its permission prompt.
+final class FakeSystemCalendar: SystemCalendarSource, @unchecked Sendable {
+    func id() -> String { "fake-system" }
+    func displayName() -> String { "Fake Calendar" }
+    func capabilities() -> SourceCapabilities { SourceCapabilities() }
+    func requestAccess() async {}
+    func calendars() async throws -> [CalendarDescriptor] { [] }
+    func eventsIn(start: Date, end: Date) async throws -> [CalendarEvent] { [] }
+    func series(id: String, calendarId: String) async throws -> CalendarSeries { throw HostError.Denied }
+    func create(draft: EventDraft, calendarId: String, notify: NotifyPolicy) async throws -> CalendarEvent { throw HostError.Denied }
+    func update(reference: EventRef, patch: EventPatch, scope: RecurrenceScope, notify: NotifyPolicy) async throws -> CalendarEvent {
+        throw HostError.Denied
+    }
+    func delete(reference: EventRef, scope: RecurrenceScope, notify: NotifyPolicy) async throws { throw HostError.Denied }
+    func respond(reference: EventRef, response: ResponseStatus, scope: RecurrenceScope, notify: NotifyPolicy) async throws -> CalendarEvent {
+        throw HostError.Denied
+    }
+    func setChangeHandler(handler: SystemChangeHandler) async {}
+}
+
+/// A text model that is never ready. Tests leave inference off, so the engine does not ask it for text.
+final class FakeTextGenerator: TextGenerator, @unchecked Sendable {
+    func availability() async -> TextGeneratorAvailability { .unavailable(reason: "fake") }
+    func generate(instructions: String, prompt: String) async throws -> String { throw HostError.Denied }
+}
+
 enum FakeEngineHost {
     static func interfaces(
         authorization: FakeAuthorization = FakeAuthorization(), signIn: any SignInPrompting = FakeSignIn(),

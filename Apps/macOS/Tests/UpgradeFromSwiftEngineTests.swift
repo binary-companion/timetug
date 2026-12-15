@@ -52,8 +52,7 @@ final class UpgradeFromSwiftEngineTests: XCTestCase {
         // The engine, through the app's own factory, with both OAuth clients present.
         var config = AppConnectors.makeConfig(
             dataDirectory: directory, google: GoogleClient(id: "test-id", secret: "test-secret"),
-            microsoft: MicrosoftClient(id: "test-id"), textGeneration: false, timeZone: "Europe/Berlin")
-        config.systemCalendar = false
+            microsoft: MicrosoftClient(id: "test-id"), timeZone: "Europe/Berlin")
         let interfaces = EngineHostInterfaces(
             credentials: FakeCredentialStore(), authorization: FakeAuthorization(), signIn: FakeSignIn(),
             settings: storage, http: FakeFeedTransport())

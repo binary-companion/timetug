@@ -95,7 +95,7 @@ final class AppCoordinator {
         let textGenerator = AppleIntelligence.makeTextGenerator()
         var config = AppConnectors.makeConfig(
             dataDirectory: AppSupportFiles.directory(), google: GoogleOAuthSettings.config(),
-            microsoft: MicrosoftOAuthSettings.config(), textGeneration: textGenerator != nil)
+            microsoft: MicrosoftOAuthSettings.config())
         let host = makeHost(textGenerator: textGenerator)
         do {
             return try ObservedEngine { observer in try Engine(config: config, host: host, observer: observer) }
@@ -112,15 +112,9 @@ final class AppCoordinator {
 
     /// The engine's host services: today's settings keys, Keychain, sign-in UI, HTTP and the Mac adapters.
     private func makeHost(textGenerator: (any TextGenerator)?) -> EngineHostInterfaces {
-        EngineHostInterfaces(
-            credentials: credentials,
-            authorization: interaction,
-            signIn: credentialPrompter,
-            settings: settings.storage,
-            http: URLSessionHTTPTransport(),
-            diagnostics: engineDiagnostics,
-            textGenerator: textGenerator,
-            externalTokens: nil,
+        AppConnectors.makeHost(
+            credentials: credentials, authorization: interaction, signIn: credentialPrompter, settings: settings.storage,
+            http: URLSessionHTTPTransport(), diagnostics: engineDiagnostics, textGenerator: textGenerator,
             systemCalendar: eventKit)
     }
 

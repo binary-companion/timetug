@@ -10,8 +10,17 @@ final class AppConnectorsTests: XCTestCase {
     private let google = GoogleClient(id: "i", secret: "s")
     private let microsoft = MicrosoftClient(id: "m")
 
-    private func config(google: GoogleClient? = nil, microsoft: MicrosoftClient? = nil, textGeneration: Bool = false) -> EngineConfig {
-        AppConnectors.makeConfig(dataDirectory: directory, google: google, microsoft: microsoft, textGeneration: textGeneration, timeZone: "Europe/Berlin")
+    private func config(google: GoogleClient? = nil, microsoft: MicrosoftClient? = nil) -> EngineConfig {
+        AppConnectors.makeConfig(dataDirectory: directory, google: google, microsoft: microsoft, timeZone: "Europe/Berlin")
+    }
+
+    /// The Mac's host services with fakes for everything the engine does not need here.
+    private func host(diagnostics: (any DiagnosticSink)? = nil, textGenerator: (any TextGenerator)? = nil,
+                      systemCalendar: any SystemCalendarSource = FakeSystemCalendar()) -> EngineHostInterfaces {
+        AppConnectors.makeHost(
+            credentials: FakeCredentialStore(), authorization: FakeAuthorization(), signIn: FakeSignIn(),
+            settings: FakeSettingsStorage(), http: FakeFeedTransport(), diagnostics: diagnostics ?? OSLogEngineDiagnostics(),
+            textGenerator: textGenerator, systemCalendar: systemCalendar)
     }
 
     func testGoogleIsConfiguredOnlyWhenTheBuildHasAClient() {
@@ -36,36 +45,63 @@ final class AppConnectorsTests: XCTestCase {
         let config = config()
         XCTAssertEqual(config.dataDirectory, directory.path)
         XCTAssertEqual(config.platform, .macos)
-        XCTAssertTrue(config.systemCalendar, "Apple Calendar is always offered; the EventKit source is passed with it")
-        XCTAssertFalse(config.externalTokens)
         XCTAssertEqual(config.timeZone, "Europe/Berlin")
         XCTAssertEqual(config.icalDaysBack, 3)
         XCTAssertEqual(config.icalDaysAhead, 7)
     }
 
-    func testTextGenerationFollowsWhetherAGeneratorIsPassed() {
-        XCTAssertFalse(config(textGeneration: false).textGeneration)
-        XCTAssertTrue(config(textGeneration: true).textGeneration)
+    // MARK: Capabilities are the adapters the Mac passes (timetug-shared 3.0: no EngineConfig flags)
+
+    func testTheHostAlwaysPassesTheEventKitSourceAndTheDiagnosticsSink() {
+        let calendar = FakeSystemCalendar()
+        let diagnostics = OSLogEngineDiagnostics()
+        let host = host(diagnostics: diagnostics, systemCalendar: calendar)
+        XCTAssertTrue(host.systemCalendar === calendar, "Apple Calendar is always offered through the EventKit source")
+        XCTAssertTrue(host.diagnostics === diagnostics)
+    }
+
+    func testTheHostNeverPassesAnExternalTokenBroker() {
+        XCTAssertNil(host().externalTokens, "the Mac has no account broker; Microsoft signs in through the browser")
+        XCTAssertNil(host(textGenerator: FakeTextGenerator()).externalTokens)
+    }
+
+    func testTheTextGeneratorIsPassedOnlyWhenThisMacHasOne() {
+        XCTAssertNil(host(textGenerator: nil).textGenerator)
+        let generator = FakeTextGenerator()
+        XCTAssertTrue(host(textGenerator: generator).textGenerator === generator)
+    }
+
+    /// 2.x refused a system calendar source or text model that the configuration did not also announce with a flag.
+    /// The engine now takes the adapters as they are.
+    func testTheEngineAcceptsTheMacHostWithEveryOptionalAdapterAndNoFlags() async throws {
+        var config = config(google: google, microsoft: microsoft)
+        config.dataDirectory = FakeEngineHost.temporaryDirectory().path
+        addTeardownBlock { try? FileManager.default.removeItem(atPath: config.dataDirectory) }
+        let host = host(textGenerator: FakeTextGenerator())
+        let engine = try ObservedEngine { observer in try Engine(config: config, host: host, observer: observer) }
+        defer { engine.shutdown() }
+        await engine.start()
+        let kinds = await engine.firstPublishedState().availableAccountKinds
+        XCTAssertEqual(Set(kinds.map(\.id)), ["google", "microsoft", "icloud", "caldav", "icalsub"],
+                       "no brokered Microsoft kind without an external token source")
     }
 
     func testTheTimeZoneDefaultsToTheSystemZone() {
-        let config = AppConnectors.makeConfig(dataDirectory: directory, google: nil, microsoft: nil, textGeneration: false)
+        let config = AppConnectors.makeConfig(dataDirectory: directory, google: nil, microsoft: nil)
         XCTAssertEqual(config.timeZone, TimeZone.current.identifier)
     }
 
     func testTheDataDirectoryIsTheAppSupportDirectory() {
-        let config = AppConnectors.makeConfig(dataDirectory: AppSupportFiles.directory(), google: nil, microsoft: nil, textGeneration: false)
+        let config = AppConnectors.makeConfig(dataDirectory: AppSupportFiles.directory(), google: nil, microsoft: nil)
         XCTAssertEqual(config.dataDirectory, AppSupportFiles.directory().path)
     }
 
     // MARK: The engine reads the configuration the way the registry used to be built
 
-    /// A real engine on a throwaway directory with fake host interfaces, for the kinds it offers. The system calendar is
-    /// switched off here only because the test passes no EventKit source.
+    /// A real engine on a throwaway directory with fake host interfaces (no system calendar source), for the kinds it offers.
     private func offeredKinds(_ config: EngineConfig) async throws -> [AccountKindInfo] {
         var config = config
         config.dataDirectory = FakeEngineHost.temporaryDirectory().path
-        config.systemCalendar = false
         addTeardownBlock { try? FileManager.default.removeItem(atPath: config.dataDirectory) }
         let engine = try ObservedEngine { observer in
             try Engine(config: config, host: FakeEngineHost.interfaces(), observer: observer)
