@@ -22,6 +22,18 @@ final class FakeDecisionModel: LocalDecisionModel, @unchecked Sendable {
     var exited: Int { lock.withLock { _exited } }
     var isAvailable: Bool { get { lock.withLock { _available } } set { lock.withLock { _available = newValue } } }
 
+    /// Suspends until `open()` ignoring cancellation, so a task can be cancelled before it proceeds.
+    func waitForOpen() async {
+        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+            let now = lock.withLock { () -> Bool in
+                if opened { return true }
+                waiters.append(continuation)
+                return false
+            }
+            if now { continuation.resume() }
+        }
+    }
+
     func open() {
         let pending = lock.withLock { () -> [CheckedContinuation<Void, Never>] in
             opened = true
@@ -197,5 +209,46 @@ struct AppleLocalDecisionProviderTests {
         let slot = GenerationSlot()
         _ = await provider(FakeDecisionModel(.fail), slot: slot).decide(request: Self.request())
         #expect(await waitUntil { if let t = slot.tryAcquire() { t.release(); return true } else { return false } })
+    }
+
+    @Test func unsurePassesThroughAsTheChosenAnswer() async {
+        let model = FakeDecisionModel(.answer("unsure"))
+        #expect(await provider(model).decide(request: Self.request()) == "unsure")
+    }
+
+    @Test func theModelBecomingUnavailableWhileGeneratingDiscardsTheAnswer() async {
+        let model = FakeDecisionModel(.gated("same"))
+        let p = provider(model)
+        let task = Task { await p.decide(request: Self.request()) }
+        #expect(await waitUntil { !model.calls.isEmpty })
+        model.isAvailable = false
+        model.open()
+        #expect(await task.value == nil)
+    }
+
+    @Test func aCallerCancelledBeforeDecideStartsGetsNoVoteAndMakesNoModelCall() async {
+        let model = FakeDecisionModel(.answer("same"))
+        let p = provider(model)
+        let gate = FakeDecisionModel(.gated("x"))  // only used as a one-shot latch below
+        let task = Task { () -> String? in
+            await gate.waitForOpen()
+            return await p.decide(request: Self.request())
+        }
+        task.cancel()
+        gate.open()
+        #expect(await task.value == nil)
+        #expect(model.calls.isEmpty)
+    }
+
+    @Test func aLateAnswerAfterTheBudgetEndedIsDiscardedAndLeavesNoVote() async {
+        let model = FakeDecisionModel(.gated("same"))
+        let slot = GenerationSlot()
+        let p = provider(model, slot: slot)
+        #expect(await p.decide(request: Self.request(remainingMillis: 50)) == nil)
+        model.open()  // the answer now arrives, after the budget ended
+        #expect(await waitUntil { model.exited == 1 })
+        #expect(await waitUntil { if let t = slot.tryAcquire() { t.release(); return true } else { return false } })
+        // The abandoned request has no way to deliver it: a later request is a fresh one with its own result.
+        #expect(await provider(FakeDecisionModel(.fail), slot: slot).decide(request: Self.request()) == nil)
     }
 }
