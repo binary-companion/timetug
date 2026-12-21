@@ -65,6 +65,7 @@ Run before a release, and after touching overlay, status item or scheduling code
 ## Duplicate detection (beta)
 - [ ] Settings > Calendars: the on-device intelligence toggle is off by default and shows a Beta badge.
 - [ ] With it off, "Scott: Doctor" vs a detailed entry for the same appointment stay separate.
+- [ ] Supported-device smoke for the typed Apple Local route (issue #263; needs a Mac with Apple Intelligence on macOS 26, not run in CI): with it on, a labeled pair of same, different and unsure fixtures each ends merged, kept apart or pending as expected; turning the setting off, or Apple Intelligence off, while a judgement runs produces no merge; after toggling Apple Intelligence the status line is correct only after a relaunch (availability is read when the engine is built).
 - [ ] With it on and Apple Intelligence available, the pair merges and shows "Merged with Apple Intelligence".
 - [ ] "Unmerge all" (card menu or right-click) splits it, and it stays split after relaunch.
 - [ ] "Merge with..." on a separate look-alike merges it and shows "Merged manually".
