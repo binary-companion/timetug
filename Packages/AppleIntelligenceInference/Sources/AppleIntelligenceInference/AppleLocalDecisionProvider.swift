@@ -59,6 +59,9 @@ final class AppleLocalDecisionProvider: LocalDecisionProvider, @unchecked Sendab
         timer.cancel()
         work.cancel()
 
+        // Exact equality, no normalisation: `==` is Swift's String equality (Unicode canonical equivalence, so the
+        // identical bytes or an equivalent encoding of an offered id). Ids are constrained to ASCII by the engine's
+        // contract and the runtime schema, so no equivalent-but-different spelling can arise today.
         guard let answer, ids.contains(answer), !Task.isCancelled, canRun() else { return nil }
         return answer
     }
