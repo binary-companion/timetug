@@ -11,6 +11,18 @@ struct AppleDecisionModel: LocalDecisionModel {
 
     var isAvailable: Bool { Self.isAvailable(SystemLanguageModel.default.availability) }
 
+    var availability: LocalModelAvailability { Self.availability(SystemLanguageModel.default.availability) }
+
+    /// A device that is not eligible can never run the model; every other reason (Apple Intelligence off, model still
+    /// downloading, anything a later SDK adds) is one the user could change.
+    static func availability(_ availability: SystemLanguageModel.Availability) -> LocalModelAvailability {
+        switch availability {
+        case .available: .available
+        case .unavailable(.deviceNotEligible): .unsupported
+        case .unavailable: .mayRecover
+        }
+    }
+
     /// The energy-saver case does not exist on the Mac; every unavailable reason is simply unavailable.
     static func isAvailable(_ availability: SystemLanguageModel.Availability) -> Bool {
         switch availability {

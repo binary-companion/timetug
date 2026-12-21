@@ -32,6 +32,20 @@ struct AppleIntelligenceFactoryTests {
         #expect(setup.registration.onDevice)
     }
 
+    @Test func theSetupSaysWhetherAnUnavailableModelCouldRecoverOrCannotRunHere() {
+        let ready = FakeDecisionModel(.answer("same"))
+        #expect(AppleIntelligence.makeLocalDecision(model: ready, isEnabled: { true }).availability == .available)
+        let notReady = FakeDecisionModel(.answer("same"))
+        notReady.isAvailable = false
+        #expect(AppleIntelligence.makeLocalDecision(model: notReady, isEnabled: { true }).availability == .mayRecover)
+        let unsupported = FakeDecisionModel(.answer("same"))
+        unsupported.isAvailable = false
+        unsupported.unsupportedHere = true
+        let setup = AppleIntelligence.makeLocalDecision(model: unsupported, isEnabled: { true })
+        #expect(setup.availability == .unsupported)
+        #expect(!setup.registration.available)
+    }
+
     @Test func availabilityIsASnapshotTakenWhenTheSetupIsMade() {
         let model = FakeDecisionModel(.answer("same"))
         let setup = AppleIntelligence.makeLocalDecision(model: model, isEnabled: { true })
