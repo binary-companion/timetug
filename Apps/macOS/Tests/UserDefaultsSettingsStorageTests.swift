@@ -22,6 +22,21 @@ final class UserDefaultsSettingsStorageTests: XCTestCase {
                        EngineSettings(takeover: TakeoverSettings(), inferenceEnabled: false, systemCalendarEnabled: true))
     }
 
+    /// The Apple provider reads the opt-in before and after each generation; reading it must not disturb `save`.
+    func testTheCurrentOptInIsReadLiveWithoutTouchingWhatSaveCompares() {
+        let defaults = freshDefaults()
+        let storage = storage(defaults)
+        var loaded = storage.load()
+        XCTAssertFalse(storage.currentInferenceEnabled)
+        defaults.set(true, forKey: "shared.useIntelligence")
+        XCTAssertTrue(storage.currentInferenceEnabled, "a Control Center toggle is seen at once")
+        defaults.set(false, forKey: "shared.useIntelligence")
+        defaults.removeObject(forKey: "dedupInference.v1")
+        loaded.takeover.leadTime = 123
+        storage.save(settings: loaded)
+        XCTAssertFalse(storage.currentInferenceEnabled)
+    }
+
     /// A suite as the current Mac app leaves it: the takeover JSON, the legacy keys and the shared booleans.
     func testASuiteWrittenByTheCurrentAppLoadsTheSameValues() {
         let defaults = freshDefaults()

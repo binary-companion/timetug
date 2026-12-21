@@ -37,7 +37,7 @@ final class AppCoordinator {
 
     /// The Mac's EventKit source and Apple Intelligence model; tests hand in fakes to check what reaches the engine.
     private let systemCalendar: any SystemCalendarSource
-    private let makeTextGenerator: () -> (any TextGenerator)?
+    private let makeLocalDecision: (@escaping @Sendable () -> Bool) -> AppleLocalDecisionSetup?
     /// Tests hand in a fake; the app builds the real engine on first use.
     private let injectedEngine: (any EngineHosting)?
     private lazy var engine: any EngineHosting = injectedEngine ?? makeEngine()
@@ -88,11 +88,11 @@ final class AppCoordinator {
 
     init(
         engine: (any EngineHosting)? = nil,
-        textGenerator: @escaping () -> (any TextGenerator)? = AppleIntelligence.makeTextGenerator,
+        localDecision: @escaping (@escaping @Sendable () -> Bool) -> AppleLocalDecisionSetup? = AppleIntelligence.makeLocalDecision(isEnabled:),
         systemCalendar: any SystemCalendarSource = EventKitSource()
     ) {
         injectedEngine = engine
-        makeTextGenerator = textGenerator
+        makeLocalDecision = localDecision
         self.systemCalendar = systemCalendar
     }
 
@@ -100,20 +100,20 @@ final class AppCoordinator {
     /// (the only one that can differ between Macs is the system time zone's name) falls back to UTC rather than
     /// leaving the app without an engine.
     private func makeEngine() -> any EngineHosting {
-        var config = AppConnectors.makeConfig(
+        let config = AppConnectors.makeConfig(
             dataDirectory: AppSupportFiles.directory(), google: GoogleOAuthSettings.config(),
             microsoft: MicrosoftOAuthSettings.config())
         let host = makeEngineHost()
+        // One snapshot of the model's availability serves both attempts. It is read here, when the engine is built;
+        // a change of availability takes effect only with a new engine.
+        let storage = settings.storage
+        let localDecision = makeLocalDecision { storage.currentInferenceEnabled }
         do {
-            return try ObservedEngine { observer in try Engine(config: config, host: host, observer: observer) }
-        } catch {
-            Self.engineLog.error("engine refused its configuration: \(String(describing: error), privacy: .public)")
-            config.timeZone = "UTC"
-            do {
-                return try ObservedEngine { observer in try Engine(config: config, host: host, observer: observer) }
-            } catch {
-                fatalError("The engine could not be created: \(error)")
+            return try AppConnectors.makeEngineWithUTCFallback(config: config, host: host, localDecision: localDecision) { error in
+                Self.engineLog.error("engine refused its configuration: \(String(describing: error), privacy: .public)")
             }
+        } catch {
+            fatalError("The engine could not be created: \(error)")
         }
     }
 
@@ -121,8 +121,7 @@ final class AppCoordinator {
     func makeEngineHost() -> EngineHostInterfaces {
         AppConnectors.makeHost(
             credentials: credentials, authorization: interaction, signIn: credentialPrompter, settings: settings.storage,
-            http: URLSessionHTTPTransport(), diagnostics: engineDiagnostics, textGenerator: makeTextGenerator(),
-            systemCalendar: systemCalendar)
+            http: URLSessionHTTPTransport(), diagnostics: engineDiagnostics, systemCalendar: systemCalendar)
     }
 
     /// Another copy of TimeTug was opened and left (or was replaced by this one): show the hint unless this pair of

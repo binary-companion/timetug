@@ -17,12 +17,12 @@ final class AppConnectorsTests: XCTestCase {
     }
 
     /// The Mac's host services with fakes for everything the engine does not need here.
-    private func host(diagnostics: (any DiagnosticSink)? = nil, textGenerator: (any TextGenerator)? = nil,
+    private func host(diagnostics: (any DiagnosticSink)? = nil,
                       systemCalendar: any SystemCalendarSource = FakeSystemCalendar()) -> EngineHostInterfaces {
         AppConnectors.makeHost(
             credentials: FakeCredentialStore(), authorization: FakeAuthorization(), signIn: FakeSignIn(),
             settings: FakeSettingsStorage(), http: FakeFeedTransport(), diagnostics: diagnostics ?? OSLogEngineDiagnostics(),
-            textGenerator: textGenerator, systemCalendar: systemCalendar)
+            systemCalendar: systemCalendar)
     }
 
     func testGoogleIsConfiguredOnlyWhenTheBuildHasAClient() {
@@ -70,20 +70,13 @@ final class AppConnectorsTests: XCTestCase {
 
     func testTheHostNeverPassesAnExternalTokenBroker() {
         XCTAssertNil(host().externalTokens, "the Mac has no account broker; Microsoft signs in through the browser")
-        XCTAssertNil(host(textGenerator: FakeTextGenerator()).externalTokens)
-    }
-
-    func testTheTextGeneratorIsPassedOnlyWhenThisMacHasOne() {
-        XCTAssertNil(host(textGenerator: nil).textGenerator)
-        let generator = FakeTextGenerator()
-        XCTAssertTrue(host(textGenerator: generator).textGenerator === generator)
     }
 
     /// A real engine started with the Mac's host and both optional features switched on in the settings, so what it
     /// reports depends on whether the adapters were actually passed. Construction succeeding proves nothing: the
     /// engine accepts a host with every optional adapter omitted. Returns the first state `until` accepts, or the last
     /// one seen after five seconds.
-    private func state(textGenerator: (any TextGenerator)?, systemCalendar: any SystemCalendarSource,
+    private func state(systemCalendar: any SystemCalendarSource,
                        until accept: @escaping @Sendable (EngineState) -> Bool = { _ in true }) async throws -> EngineState {
         var config = config(google: google, microsoft: microsoft)
         config.dataDirectory = FakeEngineHost.temporaryDirectory().path
@@ -91,7 +84,7 @@ final class AppConnectorsTests: XCTestCase {
         let settings = FakeSettingsStorage(EngineSettings(takeover: TakeoverSettings(), inferenceEnabled: true, systemCalendarEnabled: true))
         let host = AppConnectors.makeHost(
             credentials: FakeCredentialStore(), authorization: FakeAuthorization(), signIn: FakeSignIn(), settings: settings,
-            http: FakeFeedTransport(), diagnostics: OSLogEngineDiagnostics(), textGenerator: textGenerator,
+            http: FakeFeedTransport(), diagnostics: OSLogEngineDiagnostics(),
             systemCalendar: systemCalendar)
         let engine = try ObservedEngine { observer in try Engine(config: config, host: host, observer: observer) }
         defer { engine.shutdown() }
@@ -112,15 +105,8 @@ final class AppConnectorsTests: XCTestCase {
         isDefault: nil, timeZone: nil, accountName: nil, kind: .standard, defaultReminders: nil, service: .eventKit,
         provider: nil, supportedAvailabilities: nil)
 
-    func testTheEngineReportsTheTextModelOnlyWhenTheHostPassedOne() async throws {
-        let without = try await state(textGenerator: nil, systemCalendar: FakeSystemCalendar())
-        XCTAssertEqual(without.inferenceStatus, .noEngine, "no text generator passed: the engine has no inference engine")
-        let with = try await state(textGenerator: FakeTextGenerator(), systemCalendar: FakeSystemCalendar())
-        XCTAssertNotEqual(with.inferenceStatus, .noEngine, "a text generator was passed, whether or not it is ready yet")
-    }
-
     func testTheEngineReadsTheSystemCalendarTheHostPassed() async throws {
-        let seen = try await state(textGenerator: nil, systemCalendar: FakeSystemCalendar(calendars: [Self.markerCalendar])) {
+        let seen = try await state(systemCalendar: FakeSystemCalendar(calendars: [Self.markerCalendar])) {
             $0.calendars.contains { $0.calendarId == "marker-1" }
         }
         XCTAssertEqual(seen.calendars.map(\.calendarId), ["marker-1"], "the passed system source's calendars reach the engine")
@@ -180,24 +166,17 @@ final class AppConnectorsTests: XCTestCase {
 /// What `AppCoordinator` hands the engine: the wiring between the coordinator and `AppConnectors.makeHost`.
 @MainActor
 final class AppCoordinatorHostWiringTests: XCTestCase {
-    func testTheEngineHostCarriesTheCoordinatorsTextModelAndSystemCalendar() {
+    func testTheEngineHostCarriesTheCoordinatorsSystemCalendarAndNoTextGenerator() {
         let calendar = FakeSystemCalendar()
-        let generator = FakeTextGenerator()
-        let coordinator = AppCoordinator(textGenerator: { generator }, systemCalendar: calendar)
+        let coordinator = AppCoordinator(localDecision: { _ in nil }, systemCalendar: calendar)
         let host = coordinator.makeEngineHost()
-        XCTAssertTrue(host.textGenerator === generator, "the text model this Mac has must reach the engine")
         XCTAssertTrue(host.systemCalendar === calendar, "the EventKit source must reach the engine")
+        XCTAssertNil(host.textGenerator, "the typed provider replaces the legacy generator; none is registered")
     }
 
-    func testAMacWithoutATextModelPassesNone() {
-        let coordinator = AppCoordinator(textGenerator: { nil }, systemCalendar: FakeSystemCalendar())
-        XCTAssertNil(coordinator.makeEngineHost().textGenerator)
-    }
-
-    func testTheDefaultsAreThisMacsAppleIntelligenceAndEventKit() {
-        let coordinator = AppCoordinator()
-        let host = coordinator.makeEngineHost()
+    func testTheDefaultsAreEventKitAndNoLegacyGenerator() {
+        let host = AppCoordinator().makeEngineHost()
         XCTAssertTrue(host.systemCalendar is EventKitSource)
-        XCTAssertEqual(host.textGenerator == nil, AppleIntelligence.makeTextGenerator() == nil)
+        XCTAssertNil(host.textGenerator)
     }
 }
