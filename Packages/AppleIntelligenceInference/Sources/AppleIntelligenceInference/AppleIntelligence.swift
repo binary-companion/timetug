@@ -6,10 +6,16 @@ import TimeTugKit
 public struct AppleLocalDecisionSetup: Sendable {
     public let registration: LocalDecisionRegistration
     public let provider: any LocalDecisionProvider
+    /// Why the registration is or is not available, for the status line (the engine only reports "no engine").
+    public let availability: LocalModelAvailability
 
-    public init(registration: LocalDecisionRegistration, provider: any LocalDecisionProvider) {
+    public init(
+        registration: LocalDecisionRegistration, provider: any LocalDecisionProvider,
+        availability: LocalModelAvailability
+    ) {
         self.registration = registration
         self.provider = provider
+        self.availability = availability
     }
 }
 
@@ -55,7 +61,8 @@ public enum AppleIntelligence {
     ) -> AppleLocalDecisionSetup {
         AppleLocalDecisionSetup(
             registration: registration(available: model.isAvailable),
-            provider: AppleLocalDecisionProvider(model: model, slot: slot, isEnabled: isEnabled))
+            provider: AppleLocalDecisionProvider(model: model, slot: slot, isEnabled: isEnabled),
+            availability: model.availability)
     }
 
     static func registration(available: Bool) -> LocalDecisionRegistration {

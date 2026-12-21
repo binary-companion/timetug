@@ -10,6 +10,22 @@ protocol LocalDecisionModel: Sendable {
     /// `choiceIDs` are the only values the answer may take; the instructions carry the question and the descriptions,
     /// the prompt carries only the evidence.
     func generate(instructions: String, prompt: String, choiceIDs: [String]) async throws -> String
+    /// Why the model is or is not usable now. Read once, when the setup is made.
+    var availability: LocalModelAvailability { get }
+}
+
+extension LocalDecisionModel {
+    /// A model that says nothing more than yes or no is assumed able to recover when it says no.
+    var availability: LocalModelAvailability { isAvailable ? .available : .mayRecover }
+}
+
+/// Whether the on-device model can be used, and if not, whether the user could change that.
+public enum LocalModelAvailability: Sendable, Equatable {
+    case available
+    /// Off, or still downloading: turning Apple Intelligence on or waiting can fix it (after a relaunch).
+    case mayRecover
+    /// This Mac, or this macOS, can never run the model; nothing the user does here changes that.
+    case unsupported
 }
 
 /// The typed `LocalDecisionProvider` for the engine's duplicate decision. It knows nothing about calendars: it offers

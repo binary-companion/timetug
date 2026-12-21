@@ -16,7 +16,7 @@ final class AppleLocalEngineTests: XCTestCase {
             registration: LocalDecisionRegistration(
                 providerId: "apple-intelligence", modelId: "apple-foundation-models-system", available: available,
                 onDevice: true, supported: ["timetug.same_appointment.v1"]),
-            provider: provider)
+            provider: provider, availability: available ? .available : .mayRecover)
     }
 
     private func status(timeZone: String, setup: AppleLocalDecisionSetup?, inference: Bool = true) async throws -> InferenceStatus {

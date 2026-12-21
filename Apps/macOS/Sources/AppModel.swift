@@ -1,3 +1,4 @@
+import AppleIntelligenceInference
 import TimeTugKit
 import Foundation
 
@@ -16,6 +17,9 @@ final class AppModel: ObservableObject {
     @Published var leadTime: TimeInterval = 60
     /// State of the optional on-device duplicate finder, for the Calendars pane.
     @Published var inferenceStatus: InferenceStatus = .disabled
+    /// Why the on-device model is or is not usable on this Mac, read when the engine was built. A Mac without the
+    /// model API at all can never run it.
+    @Published var localModelAvailability: LocalModelAvailability = .unsupported
     /// Look-alike events kept separate (event id -> others), for the popup's manual "Merge".
     @Published var candidates: [String: [TimeTugCalendarEvent]] = [:]
     /// How the popup cards are drawn; mirrors the setting.

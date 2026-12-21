@@ -17,12 +17,18 @@ final class FakeDecisionModel: LocalDecisionModel, @unchecked Sendable {
     private var _exited = 0
     private var _delivered: [String] = []
     var script: Script
+    /// A device that can never run the model (as opposed to one where it is off or still downloading).
+    var unsupportedHere = false
     init(_ script: Script) { self.script = script }
 
     var calls: [Call] { lock.withLock { _calls } }
     var exited: Int { lock.withLock { _exited } }
     /// Answers the model actually returned (a thrown failure is not one).
     var delivered: [String] { lock.withLock { _delivered } }
+    var availability: LocalModelAvailability {
+        if isAvailable { return .available }
+        return unsupportedHere ? .unsupported : .mayRecover
+    }
     var isAvailable: Bool { get { lock.withLock { _available } } set { lock.withLock { _available = newValue } } }
 
     /// Suspends until `open()` ignoring cancellation, so a task can be cancelled before it proceeds.

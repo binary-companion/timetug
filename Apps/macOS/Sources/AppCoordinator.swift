@@ -108,6 +108,7 @@ final class AppCoordinator {
         // a change of availability takes effect only with a new engine.
         let storage = settings.storage
         let localDecision = makeLocalDecision { storage.currentInferenceEnabled }
+        model.localModelAvailability = localDecision?.availability ?? .unsupported
         do {
             return try AppConnectors.makeEngineWithUTCFallback(config: config, host: host, localDecision: localDecision) { error in
                 Self.engineLog.error("engine refused its configuration: \(String(describing: error), privacy: .public)")
