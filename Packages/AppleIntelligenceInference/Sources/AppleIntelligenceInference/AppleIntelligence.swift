@@ -26,10 +26,13 @@ public enum AppleIntelligence {
 
     static let providerID = "apple-intelligence"
     /// **Constant, so an OS or model update does not invalidate cached typed verdicts.** The engine keys its verdict
-    /// cache on the exact `providerId` and `modelId`; this value never changes, so a verdict recorded by one version of
-    /// the system model is reused after the OS ships another. Apple documents no stable model or OS version identifier
-    /// for `SystemLanguageModel` that this could be derived from, and none is invented here. Accepted risk, recorded in
-    /// docs/architecture.md; revisit (bump this string) if a release is known to change the model's judgement.
+    /// cache on the decision, its revision, and the exact `providerId` and `modelId` (verified in Shared 3.2.0,
+    /// `same_appointment/worker.rs` `engine_id`); this value never changes, so a verdict recorded by one version of the
+    /// system model is reused after the OS ships another, in either direction: a stale `same` keeps a merge the new
+    /// model might not make (a wrong merge), and a stale `different` or `unsure` keeps a pair apart that the new model
+    /// might merge (a missed merge). Apple documents no stable model or OS version identifier for `SystemLanguageModel`
+    /// that this could be derived from, and none is invented here. Accepted risk, recorded in docs/architecture.md;
+    /// revisit (bump this string) if a release is known to change the model's judgement.
     static let modelID = "apple-foundation-models-system"
     static let decisionID = "timetug.same_appointment.v1"
 
