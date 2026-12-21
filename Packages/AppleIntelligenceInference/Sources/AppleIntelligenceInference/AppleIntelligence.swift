@@ -19,6 +19,11 @@ public enum AppleIntelligence {
     public static let engine = EngineInfo(id: "apple-intelligence", displayName: "Apple Intelligence", isOnDevice: true)
 
     static let providerID = "apple-intelligence"
+    /// **Constant, so an OS or model update does not invalidate cached typed verdicts.** The engine keys its verdict
+    /// cache on the exact `providerId` and `modelId`; this value never changes, so a verdict recorded by one version of
+    /// the system model is reused after the OS ships another. Apple documents no stable model or OS version identifier
+    /// for `SystemLanguageModel` that this could be derived from, and none is invented here. Accepted risk, recorded in
+    /// docs/architecture.md; revisit (bump this string) if a release is known to change the model's judgement.
     static let modelID = "apple-foundation-models-system"
     static let decisionID = "timetug.same_appointment.v1"
 
