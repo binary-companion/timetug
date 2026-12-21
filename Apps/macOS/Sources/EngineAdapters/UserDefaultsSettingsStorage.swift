@@ -22,6 +22,10 @@ final class UserDefaultsSettingsStorage: SettingsStorage, @unchecked Sendable {
         self.shared = shared
     }
 
+    /// The opt-in as stored now, read without touching what `save` compares against. The Apple provider reads it before
+    /// and after every generation.
+    var currentInferenceEnabled: Bool { shared.bool(.useIntelligence) ?? defaults.bool(forKey: Self.inferenceKey) }
+
     func load() -> EngineSettings {
         var takeover = defaults.data(forKey: Self.takeoverKey)
             .flatMap { try? JSONDecoder().decode(TakeoverSettings.self, from: $0) } ?? TakeoverSettings()

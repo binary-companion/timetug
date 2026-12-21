@@ -78,12 +78,6 @@ final class FakeSystemCalendar: SystemCalendarSource, @unchecked Sendable {
     func setChangeHandler(handler: SystemChangeHandler) async {}
 }
 
-/// A text model that is never ready. Tests leave inference off, so the engine does not ask it for text.
-final class FakeTextGenerator: TextGenerator, @unchecked Sendable {
-    func availability() async -> TextGeneratorAvailability { .unavailable(reason: "fake") }
-    func generate(instructions: String, prompt: String) async throws -> String { throw HostError.Denied }
-}
-
 enum FakeEngineHost {
     static func interfaces(
         authorization: FakeAuthorization = FakeAuthorization(), signIn: any SignInPrompting = FakeSignIn(),
