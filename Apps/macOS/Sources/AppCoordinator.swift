@@ -168,7 +168,9 @@ final class AppCoordinator {
         localModelRecheckTask = Task { [weak self] in
             while !Task.isCancelled {
                 try? await Task.sleep(for: Self.localModelRecheckInterval)
-                self?.recheckLocalModel()
+                // Ends with its coordinator instead of waking every interval forever.
+                guard let self else { return }
+                self.recheckLocalModel()
             }
         }
     }

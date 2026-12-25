@@ -61,7 +61,7 @@ final class AppleLocalRuntime {
         self.engine = engine
         pushedAvailability = registration.models.first?.available
         setOptedIn(optedIn)
-        publishAvailability(runtime.availability)
+        recheck()  // pushes a change that happened since the registration was read
     }
 
     /// Reads the system's availability again and tells the engine if it changed. Safe to call as often as needed: it
@@ -70,6 +70,7 @@ final class AppleLocalRuntime {
         let now = runtime.availability
         publishAvailability(now)
         guard let engine else { return }
+        if optedIn, !selected { select(on: engine) }  // a refused selection is retried, never dropped
         let available = now == .available
         guard available != pushedAvailability else { return }
         do {
@@ -86,17 +87,26 @@ final class AppleLocalRuntime {
     func setOptedIn(_ enabled: Bool) {
         optedIn = enabled
         guard let engine, enabled != selected else { return }
-        do {
-            if enabled {
-                try engine.selectRuntimeModel(providerId: runtime.providerID, modelId: runtime.modelID)
-            } else {
+        if enabled {
+            select(on: engine)
+            recheck()
+        } else {
+            do {
                 try engine.clearRuntimeSelection()
+                selected = false
+            } catch {
+                Self.log.error("Apple Local selection was not cleared: \(String(describing: error), privacy: .public)")
             }
-            selected = enabled
-        } catch {
-            Self.log.error("Apple Local selection was not changed: \(String(describing: error), privacy: .public)")
         }
-        if enabled { recheck() }
+    }
+
+    private func select(on engine: any RuntimeProviderControlling) {
+        do {
+            try engine.selectRuntimeModel(providerId: runtime.providerID, modelId: runtime.modelID)
+            selected = true
+        } catch {
+            Self.log.error("Apple Local was not selected: \(String(describing: error), privacy: .public)")
+        }
     }
 
     private func publishAvailability(_ now: LocalModelAvailability) {
