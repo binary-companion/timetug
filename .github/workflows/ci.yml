@@ -2,17 +2,13 @@
 #
 # Jobs:
 #   release-tooling  Runs release scripts, workflow contracts, and website tests on Ubuntu.
-#   core        Swift Testing suites for Packages/CalendarApple, Packages/EventKitSource and
-#               Packages/AppleIntelligenceInference (macOS). The connectors, the Core and the engine
-#               (timetug-shared, product TimeTugKit) are tested in the timetug-shared repository.
-#   app         Generates the Xcode project with XcodeGen, then builds and runs the app's XCTest suite (macOS).
-#   app-store-build  Builds the App Store target unsigned and checks it has no Sparkle (macOS).
-#   dmg         Builds the release app and the unsigned drag-to-install DMG, verifies it and uploads it
-#               as the `TimeTug-dmg` artifact (a fresh installer from every run).
+#   app         On one macOS runner: the Swift package tests, the app's XCTest suite, the unsigned App Store
+#               build and its checks, and the release build with the unsigned DMG (`TimeTug-dmg` artifact).
+#   core, dmg   Report the result of `app` under the names the branch ruleset requires (Linux).
 #   architecture  Checks the AGENTS.md layering rules (scripts/ci/check-architecture.sh) on Linux.
 #
 # The macOS jobs need an Xcode with the macOS 26 SDK or newer (Liquid Glass APIs behind #available).
-# If the `macos-26` runner label is not available to your account, change `runs-on` in all the macOS jobs
+# If the `macos-26` runner label is not available to your account, change `runs-on` in the `app` job
 # (see docs/release.md, "Changing the runner label").
 name: CI
 
@@ -40,21 +36,11 @@ jobs:
       - name: Verify release tools, workflows, and website
         run: PATH="$PWD/build/verify-venv/bin:$PATH" scripts/dev/verify.sh release-tools
 
-  core:
-    runs-on: macos-26
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - name: Select newest Xcode
-        run: scripts/ci/select-xcode.sh
-      - name: Test EventKitSource
-        run: swift test --package-path Packages/EventKitSource
-      - name: Test AppleIntelligenceInference
-        run: swift test --package-path Packages/AppleIntelligenceInference
-      - name: Test CalendarApple
-        run: swift test --package-path Packages/CalendarApple
-
+  # Every macOS check runs on one runner: GitHub often fails to hand out macOS runners, and each extra job is
+  # another chance to lose the run.
   app:
     runs-on: macos-26
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Select newest Xcode
@@ -62,11 +48,23 @@ jobs:
         run: |
           scripts/ci/select-xcode.sh
           echo "version=$(xcodebuild -version | tr '\n' ' ' | tr -c 'A-Za-z0-9.\n' '-')" >> "$GITHUB_OUTPUT"
+      - name: Test EventKitSource
+        run: swift test --package-path Packages/EventKitSource
+      - name: Test AppleIntelligenceInference
+        if: ${{ !cancelled() && steps.xcode.outcome == 'success' }}
+        run: swift test --package-path Packages/AppleIntelligenceInference
+      - name: Test CalendarApple
+        if: ${{ !cancelled() && steps.xcode.outcome == 'success' }}
+        run: swift test --package-path Packages/CalendarApple
       - name: Install XcodeGen
+        if: ${{ !cancelled() && steps.xcode.outcome == 'success' }}
         run: brew install xcodegen
       - name: Generate Xcode project
+        id: project
+        if: ${{ !cancelled() && steps.xcode.outcome == 'success' }}
         run: xcodegen generate --spec Apps/macOS/project.yml
       - name: Cache SwiftPM and DerivedData
+        if: ${{ !cancelled() && steps.project.outcome == 'success' }}
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: |
@@ -76,6 +74,7 @@ jobs:
           restore-keys: |
             spm-${{ runner.os }}-${{ steps.xcode.outputs.version }}-
       - name: Build and test
+        if: ${{ !cancelled() && steps.project.outcome == 'success' }}
         run: |
           set -o pipefail
           xcodebuild \
@@ -92,19 +91,11 @@ jobs:
           name: TestResults
           path: build/TestResults.xcresult
           if-no-files-found: ignore
-  app-store-build:
-    runs-on: macos-26
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - name: Select newest Xcode
-        run: scripts/ci/select-xcode.sh
-      - name: Install XcodeGen
-        run: brew install xcodegen
-      - name: Generate Xcode project
-        run: xcodegen generate --spec Apps/macOS/project.yml
       - name: The checked-in App Store files match project.yml
+        if: ${{ !cancelled() && steps.project.outcome == 'success' }}
         run: git diff --exit-code -- Apps/macOS/AppStore
       - name: Build the App Store target (unsigned)
+        if: ${{ !cancelled() && steps.project.outcome == 'success' }}
         run: |
           set -o pipefail
           xcodebuild \
@@ -115,34 +106,31 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             build
       - name: The App Store build has no Sparkle
+        if: ${{ !cancelled() && steps.project.outcome == 'success' }}
         run: |
           app=build/DerivedData-store/Build/Products/Debug/TimeTug-AppStore.app
           test ! -e "$app/Contents/Frameworks/Sparkle.framework"
           if /usr/libexec/PlistBuddy -c "Print :SUFeedURL" "$app/Contents/Info.plist" 2>/dev/null; then echo "SUFeedURL in the App Store build"; exit 1; fi
           test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Contents/Info.plist")" = com.timetug.app.store
       - name: The App Store build carries the licence notices
+        if: ${{ !cancelled() && steps.project.outcome == 'success' }}
         run: |
           dir=build/DerivedData-store/Build/Products/Debug/TimeTug-AppStore.app/Contents/Resources/Licenses
           for f in TimeTugEngine-THIRD-PARTY-NOTICES.md TimeTugEngine-LICENSE KeyboardShortcuts-LICENSE; do
             test -s "$dir/$f" || { echo "missing or empty: $dir/$f"; exit 1; }
           done
-
-  dmg:
-    runs-on: macos-26
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - name: Select newest Xcode
-        run: scripts/ci/select-xcode.sh
-      - name: Install XcodeGen
-        run: brew install xcodegen
       - name: Build Release app
+        if: ${{ !cancelled() && steps.project.outcome == 'success' }}
         run: scripts/ci/build-release.sh
       - name: Package unsigned DMG
+        if: ${{ !cancelled() && steps.project.outcome == 'success' }}
         run: |
           VERSION="$(cat dist/version.txt)" DMG_SUFFIX=-unsigned scripts/release/make-dmg.sh
       - name: Verify DMG
+        if: ${{ !cancelled() && steps.project.outcome == 'success' }}
         run: scripts/release/verify-dmg.sh dist/TimeTug-*-unsigned.dmg
       - name: Upload DMG
+        if: ${{ !cancelled() && steps.project.outcome == 'success' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: TimeTug-dmg
@@ -151,6 +139,28 @@ jobs:
             dist/TimeTug-*-unsigned.dmg.sha256
           retention-days: 14
           if-no-files-found: error
+
+  # `core` and `dmg` are required status checks in the branch ruleset. These report the result of `app` under
+  # those names. always() matters: a skipped required check counts as passing.
+  core:
+    needs: app
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Result of the macOS job
+        env:
+          RESULT: ${{ needs.app.result }}
+        run: test "$RESULT" = success
+
+  dmg:
+    needs: app
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Result of the macOS job
+        env:
+          RESULT: ${{ needs.app.result }}
+        run: test "$RESULT" = success
 
   # The layering rules from AGENTS.md that the compiler does not enforce (imports, Package.swift
   # dependencies), plus the tests of the check, of scripts/dev/affected-tests.sh and of the release preflight.
