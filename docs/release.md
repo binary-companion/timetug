@@ -131,7 +131,7 @@ swift scripts/release/dmg/generate-background.swift
 ```
 look at both PNGs, and commit them together with the script. If you move an icon, update `icon_locations` in `settings.py` and the arrow in the script to match. `make-dmg.sh` merges both images into one hi-dpi TIFF with `tiffutil -cathidpicheck`.
 
-Every CI run also builds an unsigned DMG (job `dmg`) and uploads it as the `TimeTug-dmg` artifact for 14 days.
+Every CI run also builds an unsigned DMG (job `app`) and uploads it as the `TimeTug-dmg` artifact for 14 days.
 
 ## Build and verify a DMG locally
 ```bash

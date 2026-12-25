@@ -4,7 +4,6 @@
 #   release-tooling  Runs release scripts, workflow contracts, and website tests on Ubuntu.
 #   app         On one macOS runner: the Swift package tests, the app's XCTest suite, the unsigned App Store
 #               build and its checks, and the release build with the unsigned DMG (`TimeTug-dmg` artifact).
-#   core, dmg   Report the result of `app` under the names the branch ruleset requires (Linux).
 #   architecture  Checks the AGENTS.md layering rules (scripts/ci/check-architecture.sh) on Linux.
 #
 # The macOS jobs need an Xcode with the macOS 26 SDK or newer (Liquid Glass APIs behind #available).
@@ -139,28 +138,6 @@ jobs:
             dist/TimeTug-*-unsigned.dmg.sha256
           retention-days: 14
           if-no-files-found: error
-
-  # `core` and `dmg` are required status checks in the branch ruleset. These report the result of `app` under
-  # those names. always() matters: a skipped required check counts as passing.
-  core:
-    needs: app
-    if: ${{ always() }}
-    runs-on: ubuntu-latest
-    steps:
-      - name: Result of the macOS job
-        env:
-          RESULT: ${{ needs.app.result }}
-        run: test "$RESULT" = success
-
-  dmg:
-    needs: app
-    if: ${{ always() }}
-    runs-on: ubuntu-latest
-    steps:
-      - name: Result of the macOS job
-        env:
-          RESULT: ${{ needs.app.result }}
-        run: test "$RESULT" = success
 
   # The layering rules from AGENTS.md that the compiler does not enforce (imports, Package.swift
   # dependencies), plus the tests of the check, of scripts/dev/affected-tests.sh and of the release preflight.
