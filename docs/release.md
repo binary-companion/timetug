@@ -131,7 +131,7 @@ swift scripts/release/dmg/generate-background.swift
 ```
 look at both PNGs, and commit them together with the script. If you move an icon, update `icon_locations` in `settings.py` and the arrow in the script to match. `make-dmg.sh` merges both images into one hi-dpi TIFF with `tiffutil -cathidpicheck`.
 
-Every CI run also builds an unsigned DMG (job `dmg`) and uploads it as the `TimeTug-dmg` artifact for 14 days.
+Every CI run also builds an unsigned DMG (job `app`) and uploads it as the `TimeTug-dmg` artifact for 14 days.
 
 ## Build and verify a DMG locally
 ```bash
@@ -228,7 +228,7 @@ Use `TAG=v0.1.0` to set the version for `build-release.sh`; without it the versi
 To smoke-test signing the update payload with an ad-hoc identity and no certificate, run `SIGN_IDENTITY=- scripts/release/sign-app.sh dist/TimeTug.app`.
 
 ## Changing the runner label
-Workflows use `runs-on: macos-26` (the hosted image with Xcode 26 or newer). If that label is unavailable for your account, edit `runs-on` in the `core`, `app` and `dmg` jobs of `.github/workflows/ci.yml`, in the `release` job of `.github/workflows/release.yml` and in the `beta` job of `.github/workflows/beta.yml` (for example to `macos-latest` once it ships Xcode 26, or a self-hosted label). `scripts/ci/select-xcode.sh` selects the newest Xcode installed on whatever runner is used.
+Workflows use `runs-on: macos-26` (the hosted image with Xcode 26 or newer). If that label is unavailable for your account, edit `runs-on` in the `app` job of `.github/workflows/ci.yml`, in the `release` job of `.github/workflows/release.yml` and in the `beta` job of `.github/workflows/beta.yml` (for example to `macos-latest` once it ships Xcode 26, or a self-hosted label). `scripts/ci/select-xcode.sh` selects the newest Xcode installed on whatever runner is used.
 
 ## Who can release
 - Releases run in the `release` GitHub environment: the repository owner must approve each run, and only `master` and `v*` tags may deploy.
