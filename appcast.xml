@@ -3,6 +3,41 @@
   <channel>
     <title>TimeTug</title>
     <item>
+      <title>TimeTug 3.1.0-beta.20261225132558</title>
+      <pubDate>Fri, 25 Dec 2026 13:29:31 GMT</pubDate>
+      <sparkle:version>20261225132558</sparkle:version>
+      <sparkle:shortVersionString>3.1.0-beta.20261225132558</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+      <sparkle:channel>beta</sparkle:channel>
+      <description>&lt;!DOCTYPE html&gt;
+&lt;html&gt;
+&lt;head&gt;
+&lt;meta charset="utf-8"&gt;
+&lt;style&gt;
+body {
+  font: 13px -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+  color: #1d1d1f;
+  margin: 12px 16px;
+  word-wrap: break-word;
+}
+a { color: #0068da; }
+h1, h2, h3 { font-size: 1.05em; }
+pre, code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.95em; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+@media (prefers-color-scheme: dark) {
+  body { color: #f5f5f7; }
+  a { color: #4da3ff; }
+}
+&lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+&lt;p dir="auto"&gt;Beta build from &lt;a class="commit-link" data-hovercard-type="commit" data-hovercard-url="https://github.com/binary-companion/timetug/commit/27c209e46d777c3c4702b4ee73b4665216b9194f/hovercard" href="https://github.com/binary-companion/timetug/commit/27c209e46d777c3c4702b4ee73b4665216b9194f"&gt;&lt;tt&gt;27c209e&lt;/tt&gt;&lt;/a&gt;&lt;/p&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+</description>
+      <enclosure url="https://github.com/binary-companion/timetug/releases/download/beta-20261225132558/TimeTug-3.1.0-beta.20261225132558.zip" length="12991018" type="application/octet-stream" sparkle:edSignature="1BxtUBXB3Iot6vtGgA03Nc5FcPPQIfqW3eLKXM5i2JlnkKzvDqTwCuxGRJ65HnHTHJ/drZActnHG1Ob13dWqAg==" />
+    </item>
+    <item>
       <title>TimeTug 3.1.0-beta.20261225114257</title>
       <pubDate>Fri, 25 Dec 2026 11:46:04 GMT</pubDate>
       <sparkle:version>20261225114257</sparkle:version>
@@ -141,41 +176,6 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 &lt;/html&gt;
 </description>
       <enclosure url="https://github.com/binary-companion/timetug/releases/download/beta-20261218163704/TimeTug-3.1.0-beta.20261218163704.zip" length="12811154" type="application/octet-stream" sparkle:edSignature="QuaQhhwBWnkCjpheGpN+QoQ2vl9fhBBQ6xQO2/ugXCwk20xDJyfws6SkSQ+ttUwkOoCDRbF74Jl6vhJTG4v2BQ==" />
-    </item>
-    <item>
-      <title>TimeTug 3.1.0-beta.20261218062652</title>
-      <pubDate>Fri, 18 Dec 2026 06:30:10 GMT</pubDate>
-      <sparkle:version>20261218062652</sparkle:version>
-      <sparkle:shortVersionString>3.1.0-beta.20261218062652</sparkle:shortVersionString>
-      <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <sparkle:channel>beta</sparkle:channel>
-      <description>&lt;!DOCTYPE html&gt;
-&lt;html&gt;
-&lt;head&gt;
-&lt;meta charset="utf-8"&gt;
-&lt;style&gt;
-body {
-  font: 13px -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
-  color: #1d1d1f;
-  margin: 12px 16px;
-  word-wrap: break-word;
-}
-a { color: #0068da; }
-h1, h2, h3 { font-size: 1.05em; }
-pre, code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.95em; }
-pre { white-space: pre-wrap; overflow-wrap: anywhere; }
-@media (prefers-color-scheme: dark) {
-  body { color: #f5f5f7; }
-  a { color: #4da3ff; }
-}
-&lt;/style&gt;
-&lt;/head&gt;
-&lt;body&gt;
-&lt;p dir="auto"&gt;Beta build from &lt;a class="commit-link" data-hovercard-type="commit" data-hovercard-url="https://github.com/binary-companion/timetug/commit/6d9ca19913386cbf6f7a776d4fd2eaefead54406/hovercard" href="https://github.com/binary-companion/timetug/commit/6d9ca19913386cbf6f7a776d4fd2eaefead54406"&gt;&lt;tt&gt;6d9ca19&lt;/tt&gt;&lt;/a&gt;&lt;/p&gt;
-&lt;/body&gt;
-&lt;/html&gt;
-</description>
-      <enclosure url="https://github.com/binary-companion/timetug/releases/download/beta-20261218062652/TimeTug-3.1.0-beta.20261218062652.zip" length="12811161" type="application/octet-stream" sparkle:edSignature="/X5zTVHctDumwvmbjgMPQHNoUDUAWx6ByZ+B2QKjHcq3Y5D2dunfyKxD1coPSu3V/yDVbQ70afpMWVXZnetBBg==" />
     </item>
     <item>
       <title>TimeTug 3.1.0</title>
