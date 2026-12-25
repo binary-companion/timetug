@@ -226,7 +226,7 @@ struct CalendarsPane: View {
             }
             .help(Self.inferenceExplanation)
             if settings.inferenceEnabled {
-                if let status = InferenceStatusText.make(model.inferenceStatus) {
+                if let status = InferenceStatusText.make(model.inferenceStatus, modelAvailability: model.localModelAvailability) {
                     Text(status).font(.footnote).foregroundStyle(.secondary)
                 }
                 Text(Self.inferenceExplanation).font(.footnote).foregroundStyle(.secondary)
