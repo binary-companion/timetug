@@ -13,9 +13,18 @@ protocol EngineHosting: AnyObject, Sendable {
     func currentState() -> EngineState
     /// Tells the engine the system time zone changed; follow with `.system(.timeZoneChanged)`.
     func setTimeZone(_ identifier: String) throws
+    /// The runtime provider interface, when this engine was built with one (nil for a fake and for a Mac that cannot
+    /// run the on-device model).
+    var runtimeProviders: (any RuntimeProviderControlling)? { get }
 }
 
-extension ObservedEngine: EngineHosting {}
+extension EngineHosting {
+    var runtimeProviders: (any RuntimeProviderControlling)? { nil }
+}
+
+extension ObservedEngine: EngineHosting {
+    var runtimeProviders: (any RuntimeProviderControlling)? { engine }
+}
 
 extension EngineHosting {
     /// The first state the engine publishes (revision above 0), which carries the settings and accounts loaded from

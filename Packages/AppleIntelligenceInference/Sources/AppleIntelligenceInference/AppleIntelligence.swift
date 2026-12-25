@@ -1,21 +1,29 @@
 import Foundation
 import TimeTugKit
 
-/// What the engine needs to route duplicate decisions to Apple's on-device model: the registration (a snapshot) and the
-/// provider. Hand both to `Engine.newWithLocalDecisionProvider`; register no `TextGenerator` alongside.
-public struct AppleLocalDecisionSetup: Sendable {
-    public let registration: LocalDecisionRegistration
+/// Apple's on-device model as a runtime provider of the engine: the callback, plus the current registration. The
+/// registration is built from the live availability each time it is asked for, so a supported Mac registers even while
+/// Apple Intelligence is off or the model is still downloading, and a later recheck pushes the change to the running
+/// engine (`updateRuntimeModelAvailability`) instead of rebuilding it. Registration, availability and the user's
+/// selection are separate facts; nothing here selects the provider.
+public final class AppleRuntimeProvider: Sendable {
     public let provider: any LocalDecisionProvider
-    /// Why the registration is or is not available, for the status line (the engine only reports "no engine").
-    public let availability: LocalModelAvailability
+    private let model: any LocalDecisionModel
 
-    public init(
-        registration: LocalDecisionRegistration, provider: any LocalDecisionProvider,
-        availability: LocalModelAvailability
-    ) {
-        self.registration = registration
+    init(model: any LocalDecisionModel, provider: any LocalDecisionProvider) {
+        self.model = model
         self.provider = provider
-        self.availability = availability
+    }
+
+    /// Why the model can or cannot answer right now. Read live on every call, never cached.
+    public var availability: LocalModelAvailability { model.availability }
+
+    public var providerID: String { AppleIntelligence.providerID }
+    public var modelID: String { AppleIntelligence.modelID }
+
+    /// The registration with the availability as it is now. It carries no calendar data.
+    public func registration() -> RuntimeProviderRegistration {
+        AppleIntelligence.registration(available: model.availability == .available)
     }
 }
 
@@ -40,36 +48,31 @@ public enum AppleIntelligence {
     /// generation is outstanding across engine reconstruction, even while an earlier engine's callback is stalled.
     static let sharedSlot = GenerationSlot()
 
-    /// nil when this SDK or OS has no on-device Apple model API (the engine then runs rules-only, with no text model of
-    /// any kind). A non-nil setup can still register as unavailable (Apple Intelligence off, unsupported hardware, model
-    /// not ready): the engine then sends nothing.
-    ///
-    /// **Availability is a snapshot.** `registration.available` is read once, here, and the engine keeps it for its whole
-    /// life. If Apple Intelligence is turned on or off, or the model finishes downloading, the engine must be shut down
-    /// and rebuilt with a new setup. The provider rechecks the live state before and after each generation as well, but
-    /// that can only withhold a vote, never make an unavailable registration route.
+    /// nil when this Mac cannot register the provider at all: the SDK or OS has no on-device Apple model API, or the
+    /// hardware can never run it (`LocalModelAvailability.unsupported`). Then the engine is the plain one, rules-only,
+    /// with no text model of any kind. A supported Mac always gets a provider, even when the model is not usable yet
+    /// (Apple Intelligence off, still downloading): that is availability, which changes while the app runs.
     ///
     /// `isEnabled` is the current opt-in, read before and after each generation.
-    public static func makeLocalDecision(isEnabled: @escaping @Sendable () -> Bool) -> AppleLocalDecisionSetup? {
+    public static func makeRuntimeProvider(isEnabled: @escaping @Sendable () -> Bool) -> AppleRuntimeProvider? {
         #if canImport(FoundationModels)
         if #available(macOS 26.0, *) {
-            return makeLocalDecision(model: AppleDecisionModel(), isEnabled: isEnabled)
+            return makeRuntimeProvider(model: AppleDecisionModel(), isEnabled: isEnabled)
         }
         #endif
         return nil
     }
 
-    static func makeLocalDecision(
+    static func makeRuntimeProvider(
         model: any LocalDecisionModel, slot: GenerationSlot = sharedSlot, isEnabled: @escaping @Sendable () -> Bool
-    ) -> AppleLocalDecisionSetup {
-        AppleLocalDecisionSetup(
-            registration: registration(available: model.isAvailable),
-            provider: AppleLocalDecisionProvider(model: model, slot: slot, isEnabled: isEnabled),
-            availability: model.availability)
+    ) -> AppleRuntimeProvider? {
+        guard model.availability != .unsupported else { return nil }
+        return AppleRuntimeProvider(model: model, provider: AppleLocalDecisionProvider(model: model, slot: slot, isEnabled: isEnabled))
     }
 
-    static func registration(available: Bool) -> LocalDecisionRegistration {
-        LocalDecisionRegistration(
-            providerId: providerID, modelId: modelID, available: available, onDevice: true, supported: [decisionID])
+    static func registration(available: Bool) -> RuntimeProviderRegistration {
+        RuntimeProviderRegistration(
+            providerId: providerID, revision: 0, onDevice: true,
+            models: [RuntimeModelRegistration(modelId: modelID, available: available, supported: [decisionID])])
     }
 }

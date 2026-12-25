@@ -17,47 +17,50 @@ struct AppleIntelligenceFactoryTests {
     @Test func theRegistrationDescribesAnOnDeviceModelForTheSameAppointmentDecision() {
         let registration = AppleIntelligence.registration(available: true)
         #expect(registration.providerId == "apple-intelligence")
-        #expect(registration.modelId == "apple-foundation-models-system")
-        #expect(registration.available)
+        #expect(registration.revision == 0)
         #expect(registration.onDevice)
-        #expect(registration.supported == ["timetug.same_appointment.v1"])
-        #expect(registration.providerId.utf8.count <= 128 && registration.modelId.utf8.count <= 128)
+        let model = registration.models.first
+        #expect(registration.models.count == 1)
+        #expect(model?.modelId == "apple-foundation-models-system")
+        #expect(model?.available == true)
+        #expect(model?.supported == ["timetug.same_appointment.v1"])
+        #expect(registration.providerId.utf8.count <= 128 && (model?.modelId.utf8.count ?? 0) <= 128)
     }
 
-    @Test func anUnavailableModelIsRegisteredAsUnavailableNotOmitted() {
+    @Test func aSupportedMacRegistersEvenWhileTheModelIsNotUsable() throws {
         let model = FakeDecisionModel(.answer("same"))
-        model.isAvailable = false
-        let setup = AppleIntelligence.makeLocalDecision(model: model, isEnabled: { true })
-        #expect(!setup.registration.available)
-        #expect(setup.registration.onDevice)
+        model.isAvailable = false  // Apple Intelligence off, or still downloading
+        let runtime = try #require(AppleIntelligence.makeRuntimeProvider(model: model, isEnabled: { true }))
+        #expect(runtime.availability == .mayRecover)
+        let registration = runtime.registration()
+        #expect(registration.onDevice)
+        #expect(registration.models.first?.available == false, "registered, but not available: never faked as available")
     }
 
-    @Test func theSetupSaysWhetherAnUnavailableModelCouldRecoverOrCannotRunHere() {
-        let ready = FakeDecisionModel(.answer("same"))
-        #expect(AppleIntelligence.makeLocalDecision(model: ready, isEnabled: { true }).availability == .available)
-        let notReady = FakeDecisionModel(.answer("same"))
-        notReady.isAvailable = false
-        #expect(AppleIntelligence.makeLocalDecision(model: notReady, isEnabled: { true }).availability == .mayRecover)
+    @Test func aMacThatCanNeverRunTheModelRegistersNothing() {
         let unsupported = FakeDecisionModel(.answer("same"))
         unsupported.isAvailable = false
         unsupported.unsupportedHere = true
-        let setup = AppleIntelligence.makeLocalDecision(model: unsupported, isEnabled: { true })
-        #expect(setup.availability == .unsupported)
-        #expect(!setup.registration.available)
+        #expect(AppleIntelligence.makeRuntimeProvider(model: unsupported, isEnabled: { true }) == nil)
     }
 
-    @Test func availabilityIsASnapshotTakenWhenTheSetupIsMade() {
+    @Test func availabilityIsReadLiveEachTimeNotSnapshotted() throws {
         let model = FakeDecisionModel(.answer("same"))
-        let setup = AppleIntelligence.makeLocalDecision(model: model, isEnabled: { true })
-        #expect(setup.registration.available)
         model.isAvailable = false
-        #expect(setup.registration.available, "a registration never changes; the app rebuilds the engine for a new one")
+        let runtime = try #require(AppleIntelligence.makeRuntimeProvider(model: model, isEnabled: { true }))
+        #expect(runtime.registration().models.first?.available == false)
+        #expect(runtime.availability == .mayRecover)
+        model.isAvailable = true
+        #expect(runtime.registration().models.first?.available == true)
+        #expect(runtime.availability == .available)
+        model.isAvailable = false
+        #expect(runtime.availability == .mayRecover)
     }
 
     @Test func providersMadeSeparatelyShareOneGenerationSlot() async {
         let stalled = FakeDecisionModel(.gated("same"))
-        let first = AppleIntelligence.makeLocalDecision(model: stalled, isEnabled: { true }).provider
-        let second = AppleIntelligence.makeLocalDecision(model: FakeDecisionModel(.answer("same")), isEnabled: { true }).provider
+        let first = try! #require(AppleIntelligence.makeRuntimeProvider(model: stalled, isEnabled: { true })).provider
+        let second = try! #require(AppleIntelligence.makeRuntimeProvider(model: FakeDecisionModel(.answer("same")), isEnabled: { true })).provider
         let request = AppleLocalDecisionProviderTests.request(remainingMillis: 30_000)
         let task = Task { await first.decide(request: request) }
         #expect(await waitUntil { !stalled.calls.isEmpty })

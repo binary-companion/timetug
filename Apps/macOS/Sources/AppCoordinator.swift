@@ -37,7 +37,21 @@ final class AppCoordinator {
 
     /// The Mac's EventKit source and Apple Intelligence model; tests hand in fakes to check what reaches the engine.
     private let systemCalendar: any SystemCalendarSource
-    private let makeLocalDecision: (@escaping @Sendable () -> Bool) -> AppleLocalDecisionSetup?
+    private let makeRuntimeProvider: (@escaping @Sendable () -> Bool) -> AppleRuntimeProvider?
+    /// Apple's on-device model as a runtime provider, or nil on a Mac that can never run it (then nothing is registered
+    /// and the engine is the plain, rules-only one). Made once: the same provider and its availability outlive any one
+    /// engine.
+    private lazy var appleRuntimeProvider: AppleRuntimeProvider? = {
+        let storage = settings.storage
+        return makeRuntimeProvider { storage.currentInferenceEnabled }
+    }()
+    /// Registers that provider on the running engine and keeps availability and selection current. nil when there is
+    /// no provider or the engine has no runtime provider interface.
+    private(set) var appleLocal: AppleLocalRuntime?
+    private var localModelRecheckTask: Task<Void, Never>?
+    private var activationObserver: NSObjectProtocol?
+    /// How often a Mac whose model is not usable yet looks again. The read is local and carries no event data.
+    private static let localModelRecheckInterval: Duration = .seconds(30)
     /// Tests hand in a fake; the app builds the real engine on first use.
     private let injectedEngine: (any EngineHosting)?
     private lazy var engine: any EngineHosting = injectedEngine ?? makeEngine()
@@ -88,11 +102,11 @@ final class AppCoordinator {
 
     init(
         engine: (any EngineHosting)? = nil,
-        localDecision: @escaping (@escaping @Sendable () -> Bool) -> AppleLocalDecisionSetup? = AppleIntelligence.makeLocalDecision(isEnabled:),
+        runtimeProvider: @escaping (@escaping @Sendable () -> Bool) -> AppleRuntimeProvider? = AppleIntelligence.makeRuntimeProvider(isEnabled:),
         systemCalendar: any SystemCalendarSource = EventKitSource()
     ) {
         injectedEngine = engine
-        makeLocalDecision = localDecision
+        makeRuntimeProvider = runtimeProvider
         self.systemCalendar = systemCalendar
     }
 
@@ -104,13 +118,8 @@ final class AppCoordinator {
             dataDirectory: AppSupportFiles.directory(), google: GoogleOAuthSettings.config(),
             microsoft: MicrosoftOAuthSettings.config())
         let host = makeEngineHost()
-        // One snapshot of the model's availability serves both attempts. It is read here, when the engine is built;
-        // a change of availability takes effect only with a new engine.
-        let storage = settings.storage
-        let localDecision = makeLocalDecision { storage.currentInferenceEnabled }
-        model.localModelAvailability = localDecision?.availability ?? .unsupported
         do {
-            return try AppConnectors.makeEngineWithUTCFallback(config: config, host: host, localDecision: localDecision) { error in
+            return try AppConnectors.makeEngineWithUTCFallback(config: config, host: host, runtimeProviders: appleRuntimeProvider != nil) { error in
                 Self.engineLog.error("engine refused its configuration: \(String(describing: error), privacy: .public)")
             }
         } catch {
@@ -138,6 +147,34 @@ final class AppCoordinator {
         GroupDefaults.suite.set(notice.pairKey, forKey: CollisionNotice.dismissedKey)
         model.collisionNotice = nil
     }
+
+    /// Registers Apple Local on the engine (when this Mac can) before it starts, with the availability as it is now and
+    /// the opt-in the user already chose. Registration never selects it for a user who has not opted in.
+    private func attachAppleLocal(to engine: any EngineHosting) {
+        guard let provider = appleRuntimeProvider else {
+            model.localModelAvailability = .unsupported
+            return
+        }
+        let runtime = AppleLocalRuntime(runtime: provider)
+        runtime.onAvailabilityChange = { [weak self] availability in self?.model.localModelAvailability = availability }
+        model.localModelAvailability = runtime.availability
+        appleLocal = runtime
+        if let controls = engine.runtimeProviders {
+            runtime.attach(to: controls, optedIn: settings.storage.currentInferenceEnabled)
+        }
+        activationObserver = NotificationCenter.default.addObserver(
+            forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main
+        ) { [weak self] _ in Task { @MainActor in self?.recheckLocalModel() } }
+        localModelRecheckTask = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: Self.localModelRecheckInterval)
+                self?.recheckLocalModel()
+            }
+        }
+    }
+
+    /// Looks at the on-device model's availability again; the running engine is told only if it changed.
+    func recheckLocalModel() { appleLocal?.recheck() }
 
     func start() async {
         NSApp.appearance = settings.appearanceMode.nsAppearance
@@ -181,6 +218,7 @@ final class AppCoordinator {
         }
 
         let engine = engine
+        attachAppleLocal(to: engine)
         let states = engine.states
         let events = engine.events
         stateTask = Task { [weak self] in
@@ -249,6 +287,7 @@ final class AppCoordinator {
             apply = { $0.takeover.applyEdit(from: old, to: new) }
         case .inference(let enabled):
             key = "inference"
+            appleLocal?.setOptedIn(enabled)
             apply = { $0.inferenceEnabled = enabled }
         case .systemCalendar(let enabled):
             key = "systemCalendar"
@@ -292,7 +331,12 @@ final class AppCoordinator {
         EngineModelMirror.apply(state, to: model)
         accounts.apply(kinds: state.availableAccountKinds)
         accounts.apply(state.accountStatus)
-        if state.revision >= minimumSettingsRevision { mirrorSettings(state.settings) }
+        if state.revision >= minimumSettingsRevision {
+            mirrorSettings(state.settings)
+            // A change of consent from somewhere else (the widget, another window) selects or deselects Apple Local the
+            // same way the Settings toggle does; an edit still in flight is left to its own path.
+            if pendingBehaviourWrites["inference", default: 0] == 0 { appleLocal?.setOptedIn(state.settings.inferenceEnabled) }
+        }
         // Revision 0 is the placeholder before the engine's first publication; it says nothing about this Mac.
         if state.revision > 0, state.inferenceStatus != lastPublishedInferenceStatus {
             lastPublishedInferenceStatus = state.inferenceStatus
@@ -433,6 +477,8 @@ final class AppCoordinator {
 
     func openSettings(pane: SettingsPane? = nil) {
         if let pane { navigation.pane = pane }
+        // Opening Settings looks at the model again, so a Mac whose Apple Intelligence was just turned on shows it.
+        recheckLocalModel()
         settingsWindow.show(on: statusItem?.clickedScreen)
     }
 }

@@ -19,17 +19,14 @@ final class InferenceStatusTextTests: XCTestCase {
         XCTAssertTrue(InferenceStatusText.make(.unavailable(reason: "not eligible"), modelAvailability: .mayRecover)?.contains("not eligible") == true)
     }
 
-    /// Availability is read when the engine is built (the engine is not rebuilt when it changes), so a status that
-    /// reports the model as missing must tell the user that a relaunch is what picks up a change.
-    func testAStatusThatCouldRecoverSaysARelaunchIsNeeded() {
+    /// The engine is told about availability changes while it runs, so a status that reports the model as missing must
+    /// not ask for a relaunch.
+    func testAStatusThatCouldRecoverNeverAsksForARelaunch() {
         for status in [InferenceStatus.noEngine, .unavailable(reason: "not ready")] {
-            XCTAssertTrue(InferenceStatusText.make(status, modelAvailability: .mayRecover)?.contains("Relaunch TimeTug") == true, "\(status)")
+            let text = InferenceStatusText.make(status, modelAvailability: .mayRecover)
+            XCTAssertTrue(text?.contains("rules only") == true, "\(status)")
+            XCTAssertFalse(text?.contains("Relaunch") == true, "\(status)")
         }
-    }
-
-    func testAStatusThatARelaunchCannotChangeDoesNotAskForOne() {
-        XCTAssertFalse(InferenceStatusText.make(.notOnDevice, modelAvailability: .mayRecover)?.contains("Relaunch") == true)
-        XCTAssertNil(InferenceStatusText.make(.disabled, modelAvailability: .mayRecover))
     }
 
     func testAMacThatCannotRunTheModelSaysSoPlainlyAndGivesNoRelaunchAdvice() {
@@ -41,12 +38,12 @@ final class InferenceStatusTextTests: XCTestCase {
         }
     }
 
-    func testAModelThatMayBecomeAvailableKeepsTheRelaunchAdvice() {
+    func testAModelThatMayBecomeAvailableSaysItNeedsNoRelaunch() {
         XCTAssertEqual(
             InferenceStatusText.make(.noEngine, modelAvailability: .mayRecover),
-            "The on-device model isn't ready on this Mac. Using rules only. Relaunch TimeTug after turning on Apple Intelligence.")
+            "The on-device model isn't ready on this Mac. Using rules only until it is; no relaunch needed.")
         XCTAssertEqual(
             InferenceStatusText.make(.unavailable(reason: "not ready"), modelAvailability: .mayRecover),
-            "The on-device model isn't available (not ready). Using rules only. Relaunch TimeTug once it is ready.")
+            "The on-device model isn't available (not ready). Using rules only until it is; no relaunch needed.")
     }
 }

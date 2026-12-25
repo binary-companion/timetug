@@ -4,13 +4,12 @@ import TimeTugKit
 /// The model behind the provider: a device model asked for one of a fixed set of ids. The Apple implementation is
 /// `AppleDecisionModel`; tests use a fake. `generate` may throw; the provider treats any throw as no vote.
 protocol LocalDecisionModel: Sendable {
-    /// Read again before and after every generation: availability changes while the app runs, even though the engine's
-    /// registration of it is a construction-time snapshot.
+    /// Read again before and after every generation: availability changes while the app runs.
     var isAvailable: Bool { get }
     /// `choiceIDs` are the only values the answer may take; the instructions carry the question and the descriptions,
     /// the prompt carries only the evidence.
     func generate(instructions: String, prompt: String, choiceIDs: [String]) async throws -> String
-    /// Why the model is or is not usable now. Read once, when the setup is made.
+    /// Why the model is or is not usable now. Read live.
     var availability: LocalModelAvailability { get }
 }
 
@@ -22,7 +21,7 @@ extension LocalDecisionModel {
 /// Whether the on-device model can be used, and if not, whether the user could change that.
 public enum LocalModelAvailability: Sendable, Equatable {
     case available
-    /// Off, or still downloading: turning Apple Intelligence on or waiting can fix it (after a relaunch).
+    /// Off, or still downloading: turning Apple Intelligence on or waiting can fix it, with no relaunch.
     case mayRecover
     /// This Mac, or this macOS, can never run the model; nothing the user does here changes that.
     case unsupported

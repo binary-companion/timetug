@@ -1,5 +1,4 @@
 import Foundation
-import AppleIntelligenceInference
 import TimeTugKit
 
 /// What the engine is told about this build. Connector kinds are no longer registered by the host: the engine owns
@@ -34,33 +33,31 @@ enum AppConnectors {
             diagnostics: diagnostics, textGenerator: nil, externalTokens: nil, systemCalendar: systemCalendar)
     }
 
-    /// The engine for this Mac. With a setup (Apple's on-device model, `AppleIntelligence.makeLocalDecision`) it is built
-    /// by `newWithLocalDecisionProvider`: duplicate decisions go to the typed provider and to nothing else, and the
-    /// registration is a snapshot taken when the setup was made, so a change of availability needs a new engine. Without
-    /// one it is the plain engine, which has no text model and is rules-only.
+    /// The engine for this Mac. A Mac that can register Apple's on-device model gets an engine built by
+    /// `newWithRuntimeProviders`: it starts with no provider and is rules-only until the app registers one and the user
+    /// selects it, and availability changes later without rebuilding it (`AppleLocalRuntime`). A Mac that cannot run
+    /// the model at all gets the plain engine, which has no text model.
     static func makeEngine(
-        config: EngineConfig, host: EngineHostInterfaces, observer: EngineObserver, localDecision: AppleLocalDecisionSetup?
+        config: EngineConfig, host: EngineHostInterfaces, observer: EngineObserver, runtimeProviders: Bool
     ) throws -> Engine {
-        guard let localDecision else { return try Engine(config: config, host: host, observer: observer) }
-        return try Engine.newWithLocalDecisionProvider(
-            config: config, host: host, observer: observer, registration: localDecision.registration,
-            provider: localDecision.provider)
+        guard runtimeProviders else { return try Engine(config: config, host: host, observer: observer) }
+        return try Engine.newWithRuntimeProviders(config: config, host: host, observer: observer)
     }
 
-    /// Both construction paths use `makeEngine` with the same setup. A configuration the engine refuses (the only one
+    /// Both construction paths use `makeEngine` the same way. A configuration the engine refuses (the only one
     /// that can differ between Macs is the system time zone's name) is reported to `onRefused` and retried in UTC rather
     /// than leaving the app without an engine; a second refusal is thrown.
     static func makeEngineWithUTCFallback(
-        config: EngineConfig, host: EngineHostInterfaces, localDecision: AppleLocalDecisionSetup?,
+        config: EngineConfig, host: EngineHostInterfaces, runtimeProviders: Bool,
         onRefused: (any Error) -> Void
     ) throws -> ObservedEngine {
         do {
-            return try ObservedEngine { try makeEngine(config: config, host: host, observer: $0, localDecision: localDecision) }
+            return try ObservedEngine { try makeEngine(config: config, host: host, observer: $0, runtimeProviders: runtimeProviders) }
         } catch {
             onRefused(error)
             var retry = config
             retry.timeZone = "UTC"
-            return try ObservedEngine { try makeEngine(config: retry, host: host, observer: $0, localDecision: localDecision) }
+            return try ObservedEngine { try makeEngine(config: retry, host: host, observer: $0, runtimeProviders: runtimeProviders) }
         }
     }
 }

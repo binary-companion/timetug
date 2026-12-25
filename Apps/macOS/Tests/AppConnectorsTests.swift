@@ -168,7 +168,7 @@ final class AppConnectorsTests: XCTestCase {
 final class AppCoordinatorHostWiringTests: XCTestCase {
     func testTheEngineHostCarriesTheCoordinatorsSystemCalendarAndNoTextGenerator() {
         let calendar = FakeSystemCalendar()
-        let coordinator = AppCoordinator(localDecision: { _ in nil }, systemCalendar: calendar)
+        let coordinator = AppCoordinator(runtimeProvider: { _ in nil }, systemCalendar: calendar)
         let host = coordinator.makeEngineHost()
         XCTAssertTrue(host.systemCalendar === calendar, "the EventKit source must reach the engine")
         XCTAssertNil(host.textGenerator, "the typed provider replaces the legacy generator; none is registered")
