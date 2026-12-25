@@ -58,6 +58,7 @@ run_release() {
     run "$(basename "$test" .sh)" bash "$test"
   done
   run wrapper-tests bash scripts/dev/tests/test-verify.sh
+  run tug-relevance-shadow python3 scripts/dev/tests/test_tug_relevance_shadow.py
   run python-appcast python3 -m unittest discover -s scripts/release/tests -p 'test_*.py'
   run website node --test site/tests/download.test.js
   run website-config-test node --test site/tests/site.test.js
