@@ -33,7 +33,9 @@
 
   <main class="legal legal-spaced">
     <h1>Privacy Policy</h1>
-    <p class="updated">Effective November 10, 2026</p>
+    <p class="updated">Effective December 25, 2026. This update adds the section about
+      <a href="#external-ai">external AI services that are planned but not yet available</a>. What the app does
+      today is unchanged.</p>
 
     <p>TimeTug is a macOS and Windows app made and operated by Binary Companion, LLC. It reads your
       calendars, shows your upcoming meetings, and takes over your screen shortly before one starts so you
@@ -100,13 +102,34 @@
     </ul>
     <p>The only AI that TimeTug comes set up to use is that on-device model, and being set up is not the same
       as being on: it stays off until you turn it on. TimeTug would only use an external AI service, including
-      Apple's Private Cloud Compute, if you chose to turn one on, and none is available today. If the model
+      Apple's Private Cloud Compute, if you chose to turn one on, and none is available today (see
+      <a href="#external-ai">what is planned</a>). If the model
       isn't available, or you leave it off, TimeTug uses its ordinary rules only and sends no calendar data to
       any cloud service for this.</p>
     <p>You can always see and undo a merge. Merged entries show how they were merged ("Merged with Apple
       Intelligence" or "Merged manually") and expand to list each event with its calendar and time. Use
       <em>Split off</em> to pull one event out, or <em>Unmerge all</em> to undo a merge. TimeTug remembers
       your corrections; <em>Forget learned corrections</em> in Settings › Calendars clears them.</p>
+
+    <h3 id="external-ai">Planned, not available yet: external AI services</h3>
+    <p><strong>No version of TimeTug can do this today.</strong> We plan to let you have an AI service you choose,
+      such as OpenAI, Anthropic or TypeSafe (Jev), judge whether two events are the same meeting. This is how it
+      will work, and we will update this policy before a version that can do it is released.</p>
+    <ul>
+      <li><strong>Off by default.</strong> Nothing is sent to a service unless you turn on that particular service
+        and give it your own API key.</li>
+      <li><strong>What would be sent:</strong> for each pair of events that TimeTug's rules cannot settle, the two
+        event titles (long ones shortened), how many minutes apart their start times and their end times are, how
+        many minutes they overlap, and TimeTug's question. Not notes or descriptions, invitees, locations,
+        calendar or account names, the dates and times themselves, or your earlier corrections. Titles can
+        contain names and other personal details.</li>
+      <li><strong>To whom:</strong> directly from your computer to the service you chose, with your API key.
+        Binary Companion would not receive or relay it. What the service keeps, and for how long, is governed by
+        your agreement with that service and its privacy policy.</li>
+      <li><strong>Your key</strong> would be kept in the macOS Keychain or Windows Credential Locker.</li>
+      <li><strong>Turning it off:</strong> you would turn the service off in TimeTug's settings. TimeTug would
+        stop sending to it and use its ordinary rules (or the on-device model, if you use that).</li>
+    </ul>
 
     <h2>What TimeTug keeps on your computer</h2>
     <p>Everything below stays on your Mac or Windows PC. TimeTug has no TimeTug account, and it doesn't upload,

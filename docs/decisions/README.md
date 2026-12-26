@@ -12,7 +12,7 @@ ADRs record rationale and may describe the state when written. The [architecture
 | [0006](0006-takeover-ledger-persistence-and-fire-guard.md) | Takeover ledger | Current | Core and app tests |
 | [0007](0007-ci-and-release-automation.md) | CI/release | Current with credential-free website PR validation | `verify.sh release-tools` |
 | [0008](0008-dmg-packaging-with-dmgbuild.md) | DMG | Current | release shell suites, DMG CI |
-| [0009](0009-duplicate-detection-and-on-device-inference.md) | Dedup/inference | Current | Core and inference tests |
+| [0009](0009-duplicate-detection-and-on-device-inference.md) | Dedup/inference | Current; the on-device-only rule is superseded by 0024 | Core and inference tests |
 | [0010](0010-widgets-app-group-and-snapshot.md) | Widgets | Current | App tests, team-signed manual check |
 | [0011](0011-sparkle-updates-and-beta-channel.md) | Updates | Current | release shell/Python suites |
 | [0012](0012-calendar-connector-library.md) | Portable sources | Current; library now includes MicrosoftCalendar and writes. Superseded in part by 0022 and 0023: the library is Rust, and "dependency-free" is a fixed short crate list | connector tests |
@@ -24,3 +24,4 @@ ADRs record rationale and may describe the state when written. The [architecture
 | [0021](0021-one-accounts-list.md) | One accounts list on Mac and Windows | Current | App tests, manual checklist |
 | [0022](0022-shared-libraries-in-rust.md) | Shared libraries in Rust | Accepted; supersedes parts of 0001 and 0012 from the Windows cutover | parity table, vectors, size gate, `cargo deny` |
 | [0023](0023-mac-app-on-rust-engine.md) | Mac app on the Rust engine | Accepted; supersedes parts of 0001 and 0012 for the Mac | app tests, `check-architecture.sh`, licence-notice tests, manual checklist |
+| [0024](0024-remote-inference-by-opt-in.md) | Remote inference opt-in | Accepted; not yet implemented | with the capability: registry, engine and app tests |

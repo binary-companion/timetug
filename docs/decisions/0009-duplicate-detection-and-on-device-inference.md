@@ -1,6 +1,6 @@
 # 0009: Duplicate detection with rules first and optional on-device inference
 
-Status: accepted, 2026-09-19
+Status: accepted, 2026-09-19. Amended 2026-12-25 by [0024](0024-remote-inference-by-opt-in.md): a remote provider is now permitted by explicit per-provider opt-in (not yet implemented), which replaces "It must be on-device" below.
 
 ## Context
 The exact title+time merge misses real duplicates ("Scott: Doctor" vs "Intermountain Health") and cannot use shared people, places or conference links. Inference is platform specific and unproven, and a wrong merge hides a real appointment.
