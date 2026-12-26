@@ -34,7 +34,8 @@
   <main class="legal legal-spaced">
     <h1>Privacy Policy</h1>
     <p class="updated">Effective December 26, 2026. TimeTug for Mac (the download from this site, beta versions
-      first) can now use an <a href="#external-ai">external AI service</a>, only if you turn one on.</p>
+      first) and versions of TimeTug for Windows that have a <em>Settings › AI</em> page can use an
+      <a href="#external-ai">external AI service</a>, only if you turn one on.</p>
 
     <p>TimeTug is a macOS and Windows app made and operated by Binary Companion, LLC. It reads your
       calendars, shows your upcoming meetings, and takes over your screen shortly before one starts so you
@@ -107,12 +108,12 @@
     <p>You can always see and undo a merge. Merged entries show how they were merged ("Merged with Apple
       Intelligence" or "Merged manually") and expand to list each event with its calendar and time. Use
       <em>Split off</em> to pull one event out, or <em>Unmerge all</em> to undo a merge. TimeTug remembers
-      your corrections; <em>Forget learned corrections</em> in Settings › AI (on Windows, Settings › Calendars) clears them.</p>
+      your corrections; <em>Forget learned corrections</em> in Settings › AI (on Windows versions without that page, Settings › Calendars) clears them.</p>
 
-    <h3 id="external-ai">Optional: external AI services (Mac only)</h3>
-    <p>Instead of the on-device model, you can have OpenAI, Anthropic or TypeSafe (Jev) judge whether two events
-      are the same meeting. This is in the Mac version downloaded from this site. The Windows and Mac App Store
-      versions cannot do it.</p>
+    <h3 id="external-ai">Optional: external AI services</h3>
+    <p>You can have OpenAI, Anthropic or TypeSafe (Jev) judge whether two events are the same meeting. This is in
+      the Mac version downloaded from this site and in Windows versions that have a <em>Settings › AI</em> page.
+      The Mac App Store version cannot do it.</p>
     <ul>
       <li><strong>Off by default.</strong> Nothing from your calendar is sent to a service unless you turn on
         merging, choose that service, turn on sending to it, and give it your own API key.</li>
@@ -121,12 +122,12 @@
         many minutes they overlap, and TimeTug's question. Not notes or descriptions, invitees, locations,
         calendar or account names, the dates and times themselves, or your earlier corrections. Titles can
         contain names and other personal details. <em>Test connection</em> sends made-up events only.</li>
-      <li><strong>To whom:</strong> directly from your Mac to the service you chose, with your API key. Binary
+      <li><strong>To whom:</strong> directly from your Mac or Windows PC to the service you chose, with your API key. Binary
         Companion does not receive or relay it. What the service keeps, and for how long, and what it charges
         you, are governed by your agreement with that service and its privacy policy.</li>
-      <li><strong>Your key</strong> is kept in the macOS Keychain.</li>
+      <li><strong>Your key</strong> is kept in the macOS Keychain, or in Windows Credential Locker.</li>
       <li><strong>Turning it off:</strong> in Settings &rsaquo; AI, turn off sending, choose
-        <em>This Mac</em>, or turn merging off. TimeTug stops sending at once. <em>Remove</em> deletes the key.</li>
+        <em>This Mac</em> (on Windows, <em>None (rules only)</em>), or turn merging off. TimeTug stops sending at once. <em>Remove</em> deletes the key.</li>
     </ul>
 
     <h2>What TimeTug keeps on your computer</h2>
@@ -143,7 +144,7 @@
       <li>For iCloud and other CalDAV providers: the user name and the app-specific password or password you
         entered.</li>
       <li>For calendar subscription links: the link you pasted.</li>
-      <li>For an external AI service (Mac), if you add one: your API key for it.</li>
+      <li>For an external AI service, if you add one: your API key for it.</li>
     </ul>
 
     <p><strong>On Windows</strong> these same secrets are kept in Windows Credential Locker, which Windows
@@ -177,7 +178,7 @@
         It does not save who was invited, descriptions, notes or locations. TimeTug keeps up to 300 of them,
         for about six months after you last needed them. If the on-device model is on, TimeTug also remembers its same/different answers for a week,
         stored under an anonymous fingerprint of the pair, with no titles or other event details. You can erase
-        all of this at once with <em>Forget learned corrections</em> in Settings › AI (on Windows, Settings › Calendars).</li>
+        all of this at once with <em>Forget learned corrections</em> in Settings › AI (on Windows versions without that page, Settings › Calendars).</li>
       <li><strong>An agenda for the widgets</strong>, because macOS widgets can't reach the app's data
         themselves. It covers today and the next two days and contains, for each event, an internal ID, the
         <strong>title</strong>, start and end times, whether it lasts all day, the calendar's colour, and the
@@ -199,7 +200,8 @@
       (by the calendar's ID, which for some providers is an email address), are stored in the standard macOS
       preferences for TimeTug. On Windows they are stored in TimeTug's own local settings, together with the
       positions of the countdown chip and of other windows you move, your keyboard shortcut, and whether TimeTug
-      starts when you sign in to Windows.</p>
+      starts when you sign in to Windows. If you use an external AI service, they also hold which service you
+      chose, whether sending is on, the model name, and a count of the day's requests.</p>
 
     <h3>Never saved</h3>
     <p>While TimeTug is running it holds the full details of upcoming events in memory: descriptions and notes,
