@@ -8,6 +8,7 @@ struct SettingsView: View {
     let updates: UpdateController
     let onTestTug: () -> Void
     let onForgetCorrections: () -> Void
+    var remoteInference: RemoteInferenceModel? = nil
     @State private var query = ""
 
     var body: some View {
@@ -66,7 +67,7 @@ struct SettingsView: View {
         case .accounts:
             AccountsPane(accounts: accounts, settings: settings, model: model, navigation: navigation)
         case .calendars:
-            CalendarsPane(settings: settings, model: model, accounts: accounts, navigation: navigation, onForgetCorrections: onForgetCorrections)
+            CalendarsPane(settings: settings, model: model, accounts: accounts, navigation: navigation, onForgetCorrections: onForgetCorrections, remoteInference: remoteInference)
         case .tugRules:
             TugRulesPane(settings: settings, navigation: navigation, onTestTug: onTestTug)
         }

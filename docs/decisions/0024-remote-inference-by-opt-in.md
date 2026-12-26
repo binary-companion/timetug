@@ -26,3 +26,10 @@ All of these land with or before the capability, not after it:
 ## Consequences
 - The engine's provider registry must allow a remote provider to be selected when, and only when, its consent is recorded. Today it never selects one.
 - A remote judgment sees less than the on-device prompt does, so it can answer "unsure" more often.
+
+## Amendment 2026-12-26: the Mac direct download can send
+
+The engine (timetug-shared) holds consent and cancellation; the Mac supplies the HTTPS exchange, the key (Keychain, id
+`inference:<provider>`), the model name and Settings, in `Apps/macOS/Sources/EngineAdapters/RemoteInference*.swift`.
+Local ceilings are 20 requests a minute and 200 a day. The App Store build leaves the feature out until its App Store
+Connect privacy answers cover it; the shared privacy manifest already declares the data.

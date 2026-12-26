@@ -40,6 +40,9 @@ once and it takes over only once.
   your Mac's on-device Apple Intelligence model whether they are the same appointment. Turn it on in
   **Settings > Calendars**. It needs macOS 26 on a Mac that supports Apple Intelligence, runs entirely on your
   Mac (nothing is sent anywhere) and falls back to rules only when the model isn't available.
+- **Or an AI service you choose (Mac direct download, off by default).** OpenAI, Anthropic or TypeSafe (Jev), with
+  your own API key. TimeTug sends only the two titles, how far apart the events are and how long they overlap, and
+  falls back to rules only on any error. See the [privacy policy](https://timetug.binarycompanion.com/privacy#external-ai).
 - **You stay in control.** Merged entries show how they were merged ("Merged with Apple Intelligence" or
   "Merged manually") and expand to list each event with its calendar and time. Use **Split off** to pull one
   event out, **Unmerge all** to undo a merge, or **Merge with...** to join two events yourself. TimeTug

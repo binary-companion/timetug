@@ -57,6 +57,9 @@ done
 never "Apps/macOS (use EventKitSource)" EventKit Apps
 never "Apps/macOS (use AppleIntelligenceInference)" FoundationModels Apps
 never "$P (Sparkle is app-only)" Sparkle $P
+# The external AI services are plain HTTPS over the engine's portable adapters: no UI or platform AI framework.
+A=Apps/macOS/Sources/EngineAdapters
+only "Remote inference" "Foundation OSLog TimeTugKit" $A/RemoteProviders.swift $A/RemoteInferenceTransport.swift $A/RemoteInferenceRuntime.swift
 # Widgets read the snapshot; they never touch Sparkle and never link the engine (TimeTugKit).
 never "Apps/macOS/Widgets and Shared" "Sparkle TimeTugKit" Apps/macOS/Widgets Apps/macOS/Shared
 
