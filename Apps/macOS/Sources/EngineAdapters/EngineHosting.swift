@@ -16,14 +16,18 @@ protocol EngineHosting: AnyObject, Sendable {
     /// The runtime provider interface, when this engine was built with one (nil for a fake and for a Mac that cannot
     /// run the on-device model).
     var runtimeProviders: (any RuntimeProviderControlling)? { get }
+    /// The same engine's remote provider interface; nil exactly when `runtimeProviders` is unusable or for a fake.
+    var remoteProviders: (any RemoteProviderControlling)? { get }
 }
 
 extension EngineHosting {
     var runtimeProviders: (any RuntimeProviderControlling)? { nil }
+    var remoteProviders: (any RemoteProviderControlling)? { nil }
 }
 
 extension ObservedEngine: EngineHosting {
     var runtimeProviders: (any RuntimeProviderControlling)? { engine }
+    var remoteProviders: (any RemoteProviderControlling)? { engine }
 }
 
 extension EngineHosting {

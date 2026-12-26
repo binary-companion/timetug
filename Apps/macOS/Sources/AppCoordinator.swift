@@ -48,6 +48,26 @@ final class AppCoordinator {
     /// Registers that provider on the running engine and keeps availability and selection current. nil when there is
     /// no provider or the engine has no runtime provider interface.
     private(set) var appleLocal: AppleLocalRuntime?
+    /// The external AI services (ADR 0024). Not in the App Store build, whose privacy answers do not cover them.
+    private lazy var remoteInference: RemoteInferenceRuntime? = {
+        #if APPSTORE
+        return nil
+        #else
+        let keys = RemoteKeyStore(credentials: credentials)
+        let preferences = RemoteInferencePreferences(defaults: GroupDefaults.suite)
+        return RemoteInferenceRuntime(preferences: preferences, keys: keys, makeTransport: { kind in
+            RemoteInferenceTransport(kind: kind, keys: keys, limiter: RemoteUsageLimiter(defaults: GroupDefaults.suite))
+        })
+        #endif
+    }()
+    private lazy var remoteInferenceModel: RemoteInferenceModel? = remoteInference.map { runtime in
+        let model = RemoteInferenceModel(runtime: runtime)
+        model.onChange = { [weak self] in
+            guard let self else { return }
+            applyInference(settings.inferenceEnabled)
+        }
+        return model
+    }
     private var localModelRecheckTask: Task<Void, Never>?
     private var activationObserver: NSObjectProtocol?
     /// How often a Mac whose model is not usable yet looks again. The read is local and carries no event data.
@@ -97,7 +117,7 @@ final class AppCoordinator {
     private lazy var aboutWindow = AboutWindowController()
     private lazy var settingsWindow = SettingsWindowController { [unowned self] in
         SettingsView(settings: settings, model: model, navigation: navigation, accounts: accounts, updates: updates, onTestTug: { [weak self] in self?.fireTest() },
-                     onForgetCorrections: { [weak self] in self?.forgetCorrections() })
+                     onForgetCorrections: { [weak self] in self?.forgetCorrections() }, remoteInference: remoteInferenceModel)
     }
 
     init(
@@ -119,7 +139,7 @@ final class AppCoordinator {
             microsoft: MicrosoftOAuthSettings.config())
         let host = makeEngineHost()
         do {
-            return try AppConnectors.makeEngineWithUTCFallback(config: config, host: host, runtimeProviders: appleRuntimeProvider != nil) { error in
+            return try AppConnectors.makeEngineWithUTCFallback(config: config, host: host, runtimeProviders: appleRuntimeProvider != nil || remoteInference != nil) { error in
                 Self.engineLog.error("engine refused its configuration: \(String(describing: error), privacy: .public)")
             }
         } catch {
@@ -160,7 +180,7 @@ final class AppCoordinator {
         model.localModelAvailability = runtime.availability
         appleLocal = runtime
         if let controls = engine.runtimeProviders {
-            runtime.attach(to: controls, optedIn: settings.storage.currentInferenceEnabled)
+            runtime.attach(to: controls, optedIn: settings.storage.currentInferenceEnabled && remoteInference?.preferences.choice == nil)
         }
         activationObserver = NotificationCenter.default.addObserver(
             forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main
@@ -173,6 +193,11 @@ final class AppCoordinator {
                 self.recheckLocalModel()
             }
         }
+    }
+
+    /// Puts the engine on the finder the user chose, or on none when the duplicate finder is off.
+    private func applyInference(_ enabled: Bool) {
+        InferenceSelection.apply(enabled: enabled, apple: appleLocal, remote: remoteInference)
     }
 
     /// Looks at the on-device model's availability again; the running engine is told only if it changed.
@@ -221,6 +246,9 @@ final class AppCoordinator {
 
         let engine = engine
         attachAppleLocal(to: engine)
+        if let controls = engine.remoteProviders {
+            remoteInference?.attach(to: controls, inferenceEnabled: settings.storage.currentInferenceEnabled)
+        }
         let states = engine.states
         let events = engine.events
         stateTask = Task { [weak self] in
@@ -289,7 +317,7 @@ final class AppCoordinator {
             apply = { $0.takeover.applyEdit(from: old, to: new) }
         case .inference(let enabled):
             key = "inference"
-            appleLocal?.setOptedIn(enabled)
+            applyInference(enabled)
             apply = { $0.inferenceEnabled = enabled }
         case .systemCalendar(let enabled):
             key = "systemCalendar"
@@ -337,7 +365,7 @@ final class AppCoordinator {
             mirrorSettings(state.settings)
             // A change of consent from somewhere else (the widget, another window) selects or deselects Apple Local the
             // same way the Settings toggle does; an edit still in flight is left to its own path.
-            if pendingBehaviourWrites["inference", default: 0] == 0 { appleLocal?.setOptedIn(state.settings.inferenceEnabled) }
+            if pendingBehaviourWrites["inference", default: 0] == 0 { applyInference(state.settings.inferenceEnabled) }
         }
         // Revision 0 is the placeholder before the engine's first publication; it says nothing about this Mac.
         if state.revision > 0, state.inferenceStatus != lastPublishedInferenceStatus {

@@ -7,6 +7,7 @@ struct CalendarsPane: View {
     @ObservedObject var accounts: AccountsController
     @ObservedObject var navigation: SettingsNavigation
     let onForgetCorrections: () -> Void
+    var remoteInference: RemoteInferenceModel? = nil
     @State private var systemExpanded = false
 
     var body: some View {
@@ -226,16 +227,25 @@ struct CalendarsPane: View {
             }
             .help(Self.inferenceExplanation)
             if settings.inferenceEnabled {
-                if let status = InferenceStatusText.make(model.inferenceStatus, modelAvailability: model.localModelAvailability) {
-                    Text(status).font(.footnote).foregroundStyle(.secondary)
+                if let remote = remoteInference {
+                    RemoteInferenceChoice(model: remote) { onThisMac }
+                } else {
+                    onThisMac
                 }
-                Text(Self.inferenceExplanation).font(.footnote).foregroundStyle(.secondary)
                 Button("Forget learned corrections", action: onForgetCorrections)
                     .buttonStyle(.link).font(.footnote)
             }
         }
         .padding(.horizontal, 12).padding(.vertical, 8)
         .settingsHighlight("dedup-inference", navigation: navigation)
+    }
+
+    @ViewBuilder
+    private var onThisMac: some View {
+        if let status = InferenceStatusText.make(model.inferenceStatus, modelAvailability: model.localModelAvailability) {
+            Text(status).font(.footnote).foregroundStyle(.secondary)
+        }
+        Text(Self.inferenceExplanation).font(.footnote).foregroundStyle(.secondary)
     }
 
     static let inferenceExplanation = "When this is on, Apple Intelligence will attempt to merge events that may have different start times and descriptions if they seem similar. It runs on your Mac and nothing leaves it."
