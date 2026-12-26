@@ -88,7 +88,7 @@
         times, places, descriptions and links. It only reads; it cannot change anything at the service. Anyone
         who has the link can read the same feed, so treat it like a password, and revoke or replace it at the
         service if it leaks. TimeTug only sends the link to the address it names.</li>
-      <li><strong>An on-device Apple Intelligence model, only if you turn it on (Mac only).</strong> Settings › Calendars
+      <li><strong>An on-device Apple Intelligence model, only if you turn it on (Mac only).</strong> Settings › AI
         has an opt-in, off-by-default, Beta feature (labelled <em>Find duplicates with on-device intelligence</em>)
         that asks your Mac's own on-device model whether two ambiguous events are the same meeting, to avoid
         double-tugging you. It requires macOS 26 on a supported Mac. For each pair of events it is shown their
@@ -107,7 +107,7 @@
     <p>You can always see and undo a merge. Merged entries show how they were merged ("Merged with Apple
       Intelligence" or "Merged manually") and expand to list each event with its calendar and time. Use
       <em>Split off</em> to pull one event out, or <em>Unmerge all</em> to undo a merge. TimeTug remembers
-      your corrections; <em>Forget learned corrections</em> in Settings › Calendars clears them.</p>
+      your corrections; <em>Forget learned corrections</em> in Settings › AI (on Windows, Settings › Calendars) clears them.</p>
 
     <h3 id="external-ai">Optional: external AI services (Mac only)</h3>
     <p>Instead of the on-device model, you can have OpenAI, Anthropic or TypeSafe (Jev) judge whether two events
@@ -125,7 +125,7 @@
         Companion does not receive or relay it. What the service keeps, and for how long, and what it charges
         you, are governed by your agreement with that service and its privacy policy.</li>
       <li><strong>Your key</strong> is kept in the macOS Keychain.</li>
-      <li><strong>Turning it off:</strong> in Settings &rsaquo; Calendars, turn off sending, choose
+      <li><strong>Turning it off:</strong> in Settings &rsaquo; AI, turn off sending, choose
         <em>This Mac</em>, or turn merging off. TimeTug stops sending at once. <em>Remove</em> deletes the key.</li>
     </ul>
 
@@ -177,7 +177,7 @@
         It does not save who was invited, descriptions, notes or locations. TimeTug keeps up to 300 of them,
         for about six months after you last needed them. If the on-device model is on, TimeTug also remembers its same/different answers for a week,
         stored under an anonymous fingerprint of the pair, with no titles or other event details. You can erase
-        all of this at once with <em>Forget learned corrections</em> in Settings › Calendars.</li>
+        all of this at once with <em>Forget learned corrections</em> in Settings › AI (on Windows, Settings › Calendars).</li>
       <li><strong>An agenda for the widgets</strong>, because macOS widgets can't reach the app's data
         themselves. It covers today and the next two days and contains, for each event, an internal ID, the
         <strong>title</strong>, start and end times, whether it lasts all day, the calendar's colour, and the
@@ -311,7 +311,7 @@
           Third-party access</a>; for Microsoft, in your Microsoft account's app permissions; for iCloud, by
         deleting the app-specific password at
         <a href="https://account.apple.com" target="_blank" rel="noopener">account.apple.com</a>.</li>
-      <li><strong>Turn off Apple Intelligence matching</strong> (Mac) anytime in Settings › Calendars (<em>Find
+      <li><strong>Turn off Apple Intelligence matching</strong> (Mac) anytime in Settings › AI (<em>Find
           duplicates with on-device intelligence</em>); TimeTug falls back to rules-only matching.</li>
       <li><strong>Remove local data entirely.</strong> Quit TimeTug and disconnect your accounts (which clears
         the Keychain items), then delete <code>~/Library/Application Support/TimeTug/</code>. Uninstalling the

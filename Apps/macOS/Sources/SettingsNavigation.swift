@@ -1,7 +1,7 @@
 import SwiftUI
 
 enum SettingsPane: String, CaseIterable, Hashable, Identifiable {
-    case general, appearance, accounts, calendars, tugRules
+    case general, appearance, accounts, calendars, ai, tugRules
 
     var id: String { rawValue }
 
@@ -11,6 +11,7 @@ enum SettingsPane: String, CaseIterable, Hashable, Identifiable {
         case .appearance: "Appearance"
         case .accounts: "Accounts"
         case .calendars: "Calendars"
+        case .ai: "AI"
         case .tugRules: "Tug Rules"
         }
     }
@@ -21,6 +22,7 @@ enum SettingsPane: String, CaseIterable, Hashable, Identifiable {
         case .appearance: "circle.righthalf.filled"
         case .accounts: "person.crop.circle"
         case .calendars: "calendar"
+        case .ai: "sparkles"
         case .tugRules: "bolt.fill"
         }
     }
@@ -31,6 +33,7 @@ enum SettingsPane: String, CaseIterable, Hashable, Identifiable {
         case .appearance: Color(white: 0.3)
         case .accounts: Color(red: 0.20, green: 0.70, blue: 0.40)
         case .calendars: Color(red: 0.18, green: 0.48, blue: 0.96)
+        case .ai: Color(red: 0.55, green: 0.36, blue: 0.90)
         case .tugRules: Color(red: 1.0, green: 0.62, blue: 0.10)
         }
     }

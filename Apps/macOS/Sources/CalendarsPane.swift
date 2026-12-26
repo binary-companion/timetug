@@ -6,8 +6,6 @@ struct CalendarsPane: View {
     @ObservedObject var model: AppModel
     @ObservedObject var accounts: AccountsController
     @ObservedObject var navigation: SettingsNavigation
-    let onForgetCorrections: () -> Void
-    var remoteInference: RemoteInferenceModel? = nil
     @State private var systemExpanded = false
 
     var body: some View {
@@ -209,46 +207,9 @@ struct CalendarsPane: View {
                 }
                 .padding(.horizontal, 12).padding(.vertical, 8)
                 .settingsHighlight("skip-all-day", navigation: navigation)
-                Divider()
-                duplicatesControl
             }
         }
     }
-
-    private var duplicatesControl: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 6) {
-                Text(SettingsText.dedupInference)
-                BetaBadge().help(Self.inferenceExplanation)
-                Spacer(minLength: 0)
-                Toggle("", isOn: $settings.inferenceEnabled)
-                    .labelsHidden().toggleStyle(.switch).controlSize(.small)
-                    .accessibilityLabel(SettingsText.dedupInference)
-            }
-            .help(Self.inferenceExplanation)
-            if settings.inferenceEnabled {
-                if let remote = remoteInference {
-                    RemoteInferenceChoice(model: remote) { onThisMac }
-                } else {
-                    onThisMac
-                }
-                Button("Forget learned corrections", action: onForgetCorrections)
-                    .buttonStyle(.link).font(.footnote)
-            }
-        }
-        .padding(.horizontal, 12).padding(.vertical, 8)
-        .settingsHighlight("dedup-inference", navigation: navigation)
-    }
-
-    @ViewBuilder
-    private var onThisMac: some View {
-        if let status = InferenceStatusText.make(model.inferenceStatus, modelAvailability: model.localModelAvailability) {
-            Text(status).font(.footnote).foregroundStyle(.secondary)
-        }
-        Text(Self.inferenceExplanation).font(.footnote).foregroundStyle(.secondary)
-    }
-
-    static let inferenceExplanation = "When this is on, Apple Intelligence will attempt to merge events that may have different start times and descriptions if they seem similar. It runs on your Mac and nothing leaves it."
 
     // MARK: Bindings and search
 

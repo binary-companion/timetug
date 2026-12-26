@@ -60,7 +60,7 @@ enum SettingsSearch {
         .init(id: "skip-all-day", title: SettingsText.skipAllDay,
               keywords: ["list", "hide", "all day", "takeover", "take over", "tug"], pane: .calendars),
         .init(id: "dedup-inference", title: SettingsText.dedupInference,
-              keywords: ["duplicate", "duplicates", "merge", "merged", "same meeting", "ai", "apple intelligence", "on-device", "beta", "inference", "openai", "anthropic", "jev", "typesafe", "api key"], pane: .calendars),
+              keywords: ["duplicate", "duplicates", "merge", "merged", "same meeting", "ai", "apple intelligence", "on-device", "beta", "inference", "openai", "anthropic", "jev", "typesafe", "api key"], pane: .ai),
         .init(id: "appearance", title: SettingsText.appearance,
               keywords: ["theme", "light", "dark", "auto", "automatic", "mode", "dark mode", "color scheme"], pane: .appearance),
         .init(id: "popup-card-style", title: SettingsText.popupCards,

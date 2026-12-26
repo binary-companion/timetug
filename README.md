@@ -38,7 +38,7 @@ once and it takes over only once.
 - **Apple Intelligence for the hard cases (Beta, off by default).** When nothing in the details settles it (for
   example a bare "Scott: Doctor" reminder and a detailed "Intermountain Health" appointment), TimeTug can ask
   your Mac's on-device Apple Intelligence model whether they are the same appointment. Turn it on in
-  **Settings > Calendars**. It needs macOS 26 on a Mac that supports Apple Intelligence, runs entirely on your
+  **Settings > AI**. It needs macOS 26 on a Mac that supports Apple Intelligence, runs entirely on your
   Mac (nothing is sent anywhere) and falls back to rules only when the model isn't available.
 - **Or an AI service you choose (Mac direct download, off by default).** OpenAI, Anthropic or TypeSafe (Jev), with
   your own API key. TimeTug sends only the two titles, how far apart the events are and how long they overlap, and
