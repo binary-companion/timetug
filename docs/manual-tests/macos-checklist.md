@@ -63,7 +63,7 @@ Run before a release, and after touching overlay, status item or scheduling code
 - [ ] Installing an update relaunches the app and widgets still load (team-signed build).
 
 ## Duplicate detection (beta)
-- [ ] Settings > Calendars: the on-device intelligence toggle is off by default and shows a Beta badge.
+- [ ] Settings > AI: the on-device intelligence toggle is off by default and shows a Beta badge.
 - [ ] With it off, "Scott: Doctor" vs a detailed entry for the same appointment stay separate.
 - [ ] Supported-device smoke for the typed Apple Local route (issue #263; needs a Mac with Apple Intelligence on macOS 26, not run in CI): with it on, a labeled pair of same, different and unsure fixtures each ends merged, kept apart or pending as expected; turning the setting off, or Apple Intelligence off, while a judgement runs produces no merge; after toggling Apple Intelligence (or the model finishing its download) the status line and the duplicate finder follow within about 30 seconds, on activating the app, or on reopening Settings, with no relaunch; on a Mac whose device is not eligible it says the Mac can't run the model).
 - [ ] With it on and Apple Intelligence available, the pair merges and shows "Merged with Apple Intelligence".

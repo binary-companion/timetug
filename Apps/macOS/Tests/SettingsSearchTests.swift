@@ -91,9 +91,9 @@ final class SettingsSearchTests: XCTestCase {
     }
 
     func testPaneOrderAndTitles() {
-        XCTAssertEqual(SettingsPane.allCases, [.general, .appearance, .accounts, .calendars, .tugRules])
+        XCTAssertEqual(SettingsPane.allCases, [.general, .appearance, .accounts, .calendars, .ai, .tugRules])
         XCTAssertEqual(SettingsPane.allCases.map(\.title),
-                       ["General", "Appearance", "Accounts", "Calendars", "Tug Rules"])
+                       ["General", "Appearance", "Accounts", "Calendars", "AI", "Tug Rules"])
     }
 
     @MainActor func testDefaultPaneIsGeneral() {
@@ -197,9 +197,9 @@ final class SettingsSearchTests: XCTestCase {
         XCTAssertEqual(KeyboardShortcuts.Name.togglePopup.rawValue, "togglePopup")
     }
 
-    func testDedupInferenceLivesInCalendarsAndIsFoundByAliases() {
-        XCTAssertEqual(SettingsSearch.catalog.first { $0.id == "dedup-inference" }?.pane, .calendars)
-        for query in ["duplicate", "merge", "apple intelligence", "beta"] {
+    func testDedupInferenceLivesInTheAIPaneAndIsFoundByAliases() {
+        XCTAssertEqual(SettingsSearch.catalog.first { $0.id == "dedup-inference" }?.pane, .ai)
+        for query in ["ai", "duplicate", "merge", "apple intelligence", "beta", "openai", "api key"] {
             XCTAssertTrue(SettingsSearch.results(for: query, calendars: []).contains { $0.id == "dedup-inference" }, query)
         }
     }
