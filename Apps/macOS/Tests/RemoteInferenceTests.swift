@@ -195,9 +195,8 @@ final class RemoteInferenceEngineTests: XCTestCase {
         let keys = RemoteKeyStore(credentials: credentials)
         if let choice, let key { try await keys.set(key, for: choice) }
         let http = http
-        let runtime = RemoteInferenceRuntime(preferences: preferences, keys: keys, makeTransport: { kind in
-            RemoteInferenceTransport(kind: kind, keys: keys, limiter: RemoteUsageLimiter(defaults: defaults), http: http.send)
-        })
+        let runtime = RemoteInferenceRuntime(preferences: preferences, keys: keys,
+                                             limiter: RemoteUsageLimiter(defaults: defaults), http: http.send)
         runtime.attach(to: engine.engine, inferenceEnabled: inference)
         await engine.start()
         for count in 1...2 {
@@ -358,15 +357,50 @@ final class InferenceSwitchingTests: XCTestCase {
     /// Records what reaches the engine, so the order between the two runtimes is visible.
     private final class Recorder: RuntimeProviderControlling, RemoteProviderControlling {
         var selection: String?
+        var transports: [RemoteTransport] = []
         func registerRuntimeProvider(provider: RuntimeProviderRegistration, callback: LocalDecisionProvider) throws {}
         func updateRuntimeModelAvailability(providerId: String, modelId: String, available: Bool) throws {}
-        func registerRemoteProvider(provider: RemoteProviderRegistration, transport: RemoteTransport) throws {}
+        func registerRemoteProvider(provider: RemoteProviderRegistration, transport: RemoteTransport) throws {
+            transports.append(transport)
+        }
         func setRemoteProviderConsent(providerId: String, granted: Bool) throws {}
         func testRemoteProvider(providerId: String) async throws -> RemoteTestOutcome { .succeeded }
         func removeRuntimeProvider(providerId: String) throws -> RuntimeProviderChange { throw HostError.Denied }
         func selectRuntimeModel(providerId: String, modelId: String) throws { selection = providerId }
         func clearRuntimeSelection() throws { selection = nil }
         func runtimeProviderSnapshot() throws -> RuntimeProviderSnapshot { throw HostError.Denied }
+    }
+
+    /// A new provider, model or consent makes a new transport; the per-minute ceiling is the app's, not the transport's.
+    func testTheRateLimitSurvivesAChangeOfModelProviderOrConsent() async throws {
+        let engine = Recorder()
+        let (defaults, _) = temporaryDefaults(self)
+        let preferences = RemoteInferencePreferences(defaults: defaults)
+        let keys = RemoteKeyStore(credentials: FakeCredentialStore())
+        try await keys.set(secret, for: .openAI)
+        try await keys.set(secret, for: .jev)
+        let http = FakeRemoteHTTP()
+        let remote = RemoteInferenceRuntime(preferences: preferences, keys: keys,
+                                            limiter: RemoteUsageLimiter(defaults: defaults, perMinute: 1), http: http.send)
+        preferences.choice = .openAI
+        preferences.setConsent(true, for: .openAI)
+        preferences.setConsent(true, for: .jev)
+        remote.attach(to: engine, inferenceEnabled: true)
+        preferences.setModel("another", for: .openAI)
+        remote.apply(inferenceEnabled: true)
+        preferences.choice = .jev
+        remote.apply(inferenceEnabled: true)
+        preferences.setConsent(false, for: .jev)
+        remote.apply(inferenceEnabled: true)
+        preferences.setConsent(true, for: .jev)
+        remote.apply(inferenceEnabled: true)
+
+        XCTAssertEqual(engine.transports.count, 4)
+        for (index, transport) in engine.transports.enumerated() {
+            let kind: RemoteProviderKind = index < 2 ? .openAI : .jev
+            _ = await transport.send(request: RemoteRequest(url: kind.endpoint, headers: [:], body: Data()))
+        }
+        XCTAssertEqual(http.requests.count, 1)
     }
 
     private final class Model: LocalDecisionModel, @unchecked Sendable {
@@ -383,9 +417,8 @@ final class InferenceSwitchingTests: XCTestCase {
         let (defaults, _) = temporaryDefaults(self)
         let preferences = RemoteInferencePreferences(defaults: defaults)
         let keys = RemoteKeyStore(credentials: FakeCredentialStore())
-        let remote = RemoteInferenceRuntime(preferences: preferences, keys: keys, makeTransport: {
-            RemoteInferenceTransport(kind: $0, keys: keys, limiter: RemoteUsageLimiter(defaults: defaults))
-        })
+        let remote = RemoteInferenceRuntime(preferences: preferences, keys: keys,
+                                            limiter: RemoteUsageLimiter(defaults: defaults), http: FakeRemoteHTTP().send)
         let apple = AppleLocalRuntime(runtime: AppleRuntimeProvider(model: Model(), provider: Silent()))
         apple.attach(to: engine, optedIn: false)
         remote.attach(to: engine, inferenceEnabled: false)

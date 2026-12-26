@@ -55,9 +55,8 @@ final class AppCoordinator {
         #else
         let keys = RemoteKeyStore(credentials: credentials)
         let preferences = RemoteInferencePreferences(defaults: GroupDefaults.suite)
-        return RemoteInferenceRuntime(preferences: preferences, keys: keys, makeTransport: { kind in
-            RemoteInferenceTransport(kind: kind, keys: keys, limiter: RemoteUsageLimiter(defaults: GroupDefaults.suite))
-        })
+        return RemoteInferenceRuntime(preferences: preferences, keys: keys,
+                                      limiter: RemoteUsageLimiter(defaults: GroupDefaults.suite))
         #endif
     }()
     private lazy var remoteInferenceModel: RemoteInferenceModel? = remoteInference.map { runtime in

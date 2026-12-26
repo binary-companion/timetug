@@ -53,17 +53,20 @@ final class RemoteInferenceRuntime {
 
     let preferences: RemoteInferencePreferences
     let keys: RemoteKeyStore
-    private let makeTransport: (RemoteProviderKind) -> RemoteInferenceTransport
+    /// One for the app: a change of provider, model or consent must not reset the ceilings.
+    private let limiter: RemoteUsageLimiter
+    private let http: RemoteHTTP
     private var engine: (any RemoteProviderControlling)?
     private var registered: Registered?
     private var transport: RemoteInferenceTransport?
     private var selected = false
 
-    init(preferences: RemoteInferencePreferences, keys: RemoteKeyStore,
-         makeTransport: @escaping (RemoteProviderKind) -> RemoteInferenceTransport) {
+    init(preferences: RemoteInferencePreferences, keys: RemoteKeyStore, limiter: RemoteUsageLimiter,
+         http: @escaping RemoteHTTP = RemoteInferenceTransport.urlSession) {
         self.preferences = preferences
         self.keys = keys
-        self.makeTransport = makeTransport
+        self.limiter = limiter
+        self.http = http
     }
 
     func attach(to engine: any RemoteProviderControlling, inferenceEnabled: Bool) {
@@ -86,10 +89,12 @@ final class RemoteInferenceRuntime {
                     registered = nil
                     transport = nil
                     selected = false
-                    _ = try engine.removeRuntimeProvider(providerId: old.kind.rawValue)
+                    // Consent goes first: that alone stops anything being sent, whatever the removal does.
+                    try? engine.setRemoteProviderConsent(providerId: old.kind.rawValue, granted: false)
+                    _ = try? engine.removeRuntimeProvider(providerId: old.kind.rawValue)
                 }
                 if let wanted {
-                    let transport = makeTransport(wanted.kind)
+                    let transport = RemoteInferenceTransport(kind: wanted.kind, keys: keys, limiter: limiter, http: http)
                     try engine.registerRemoteProvider(
                         provider: RemoteProviderRegistration(
                             providerId: wanted.kind.rawValue, revision: 0, protocol: wanted.kind.wireProtocol,
