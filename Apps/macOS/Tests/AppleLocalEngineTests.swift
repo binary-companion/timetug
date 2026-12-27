@@ -145,7 +145,8 @@ final class AppleLocalEngineTests: XCTestCase {
     /// Two feeds with one near-identical look-alike each: different titles, same slot, so the rules cannot merge them
     /// and the engine has to ask a model. The only text-model route the app builds is the typed provider.
     private final class PairTransport: HttpTransport, @unchecked Sendable {
-        let start = Date().addingTimeInterval(3600)
+        // Already under way: the engine fetches only to just past midnight UTC, so a later start can fall outside it.
+        let start = Date().addingTimeInterval(-60)
         func send(request: HttpRequest) async throws -> HttpResponse {
             let id = request.url.lastPathComponent
             let formatter = DateFormatter()

@@ -444,7 +444,8 @@ final class InferenceSwitchingTests: XCTestCase {
 
 /// Two feeds with one look-alike event each, so only a model can merge them.
 private final class PairFeeds: HttpTransport, @unchecked Sendable {
-    private let start = Date().addingTimeInterval(3600)
+    // Already under way: the engine fetches only to just past midnight UTC, so a later start can fall outside it.
+    private let start = Date().addingTimeInterval(-60)
 
     static func authorization() -> FakeAuthorization {
         let links = Links()
