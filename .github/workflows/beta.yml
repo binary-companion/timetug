@@ -8,7 +8,7 @@
 # ci.yml (build and tests, no secrets). The only ref built here is the head_sha of a push-to-master CI
 # run from this repository, and it is verified to be an ancestor of origin/master before signing.
 #
-# Without the signing secrets, or when a newer commit is already on master, the run succeeds and does
+# Without the signing secrets, when nothing the app is built from changed since the last beta, or when a newer commit is already on master, the run succeeds and does
 # nothing (a notice is printed).
 name: Beta
 
@@ -57,16 +57,31 @@ jobs:
             echo "is_tip=false" >> "$GITHUB_OUTPUT"
             echo "::notice::A newer commit is on master; its own beta run will build it."
           fi
+      - name: Require an app change since the last beta
+        id: changes
+        if: steps.master.outputs.is_tip == 'true'
+        env:
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          answer="$(python3 scripts/ci/beta-needed.py "$HEAD_SHA")"
+          if [ "$answer" = skip ]; then
+            echo "build=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Nothing the app is built from changed since the last beta; skipping."
+          else
+            echo "build=true" >> "$GITHUB_OUTPUT"
+          fi
       - name: Check for signing secrets
         id: signing
         env:
           IS_TIP: ${{ steps.master.outputs.is_tip }}
+          APP_CHANGED: ${{ steps.changes.outputs.build }}
           MACOS_CERTIFICATE_P12_BASE64: ${{ secrets.MACOS_CERTIFICATE_P12_BASE64 }}
           MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
           SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
         run: |
-          if [ "$IS_TIP" != true ]; then
+          if [ "$IS_TIP" != true ] || [ "$APP_CHANGED" != true ]; then
             echo "go=false" >> "$GITHUB_OUTPUT"
           elif [ -n "$MACOS_CERTIFICATE_P12_BASE64" ] && [ -n "$MACOS_CERTIFICATE_PASSWORD" ] \
             && [ -n "$APPLE_TEAM_ID" ] && [ -n "$SPARKLE_PRIVATE_KEY" ]; then
