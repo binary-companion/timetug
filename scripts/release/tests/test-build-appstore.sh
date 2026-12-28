@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Tests the input validation of scripts/release/build-appstore.sh (no Xcode, no secrets).
 set -uo pipefail
-cd "$(dirname "$0")/../../.."
+cd "$(dirname "$0")/../../.." || exit 1
 script=scripts/release/build-appstore.sh
 fail=0
 expect_fail() { # expect_fail <label> <expected message fragment> <env assignments...>

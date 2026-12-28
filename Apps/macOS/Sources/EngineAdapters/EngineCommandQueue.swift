@@ -16,8 +16,8 @@ final class EngineCommandQueue {
         case countdown
         /// `settingsChangedExternally`.
         case externalSettings
-        /// One behaviour setting (`takeover`, `inference`, `systemCalendar`).
-        case behaviour(String)
+        /// One behaviour setting.
+        case behaviour(BehaviourKey)
     }
 
     /// A settings edit: applied to the engine's settings as they are when its turn comes (not when it was sent), so

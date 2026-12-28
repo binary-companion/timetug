@@ -115,12 +115,17 @@ public final class EventKitSource: SystemCalendarSource, @unchecked Sendable {
         return events.map { map($0, resolvedEmails: resolved) }
     }
 
+    /// The event's attendees and organizer as one list.
+    static func participants(of event: EKEvent) -> [EKParticipant] {
+        (event.attendees ?? []) + (event.organizer.map { [$0] } ?? [])
+    }
+
     /// The distinct participants whose address is not an email (so matching would lose them).
     static func unresolvedParticipants(in events: [EKEvent]) -> [UnresolvedParticipant] {
         var seen = Set<String>()
         var result: [UnresolvedParticipant] = []
         for event in events {
-            for participant in (event.attendees ?? []) + (event.organizer.map { [$0] } ?? []) {
+            for participant in participants(of: event) {
                 let url = participant.url.absoluteString
                 guard calendarUserAddressEmail(address: url) == nil, seen.insert(url).inserted else { continue }
                 result.append(UnresolvedParticipant(url: url, predicate: participant.contactPredicate))
@@ -143,9 +148,8 @@ public final class EventKitSource: SystemCalendarSource, @unchecked Sendable {
 
     /// `resolvedEmails` (participant URL to a contact's emails) fills in participants EventKit gave no email for.
     func map(_ event: EKEvent, resolvedEmails: [String: [String]] = [:]) -> CalendarEvent {
-        let known = ((event.attendees ?? []) + (event.organizer.map { [$0] } ?? []))
-            .compactMap { calendarUserAddressEmail(address: $0.url.absoluteString) }
-        let domains = Set(known.compactMap { $0.split(separator: "@").last.map(String.init) })
+        let known = Self.participants(of: event).compactMap { calendarUserAddressEmail(address: $0.url.absoluteString) }
+        let domains = Set(known.compactMap { ContactEmailResolver.domain(of: $0) })
         let attendees = (event.attendees ?? []).map { attendee($0, isOrganizer: false, resolvedEmails: resolvedEmails, preferredDomains: domains) }
         let me = (event.attendees ?? []).first { $0.isCurrentUser }
         var start = event.startDate ?? Date(), end = event.endDate ?? start

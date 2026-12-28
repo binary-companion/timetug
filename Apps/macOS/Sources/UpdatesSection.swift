@@ -15,16 +15,16 @@ struct UpdatesSection: View {
                 Spacer()
                 Button(SettingsText.checkForUpdates) { updates.checkForUpdates() }
             }
-            .settingsHighlight("software-update", navigation: navigation)
+            .settingsHighlight(.softwareUpdate, navigation: navigation)
             VStack(alignment: .leading, spacing: 4) {
                 Toggle(SettingsText.automaticUpdates, isOn: $updates.automaticallyChecks)
-                    .settingsHighlight("automatic-updates", navigation: navigation)
+                    .settingsHighlight(.automaticUpdates, navigation: navigation)
                 Text("TimeTug checks for new versions in the background and asks before installing.")
                     .font(.footnote).foregroundStyle(.secondary)
             }
             VStack(alignment: .leading, spacing: 4) {
                 Toggle(SettingsText.betaUpdates, isOn: $updates.includeBetas)
-                    .settingsHighlight("beta-updates", navigation: navigation)
+                    .settingsHighlight(.betaUpdates, navigation: navigation)
                 Text("Get early builds before they are released. Turning this off keeps a beta until the next full release replaces it.")
                     .font(.footnote).foregroundStyle(.secondary)
             }

@@ -108,10 +108,15 @@ final class ContactEmailResolver: @unchecked Sendable {
         }
     }
 
+    /// The domain part of an email address, used to match against the domains other people in the event use.
+    static func domain(of email: String) -> String? {
+        email.split(separator: "@").last.map(String.init)
+    }
+
     /// Prefers an email whose domain another person in the same event uses (a contact with a work and a home address),
     /// otherwise the contact's first email.
     static func choose(_ emails: [String], preferredDomains: Set<String>) -> String? {
-        if let match = emails.first(where: { email in email.split(separator: "@").last.map { preferredDomains.contains(String($0)) } ?? false }) {
+        if let match = emails.first(where: { Self.domain(of: $0).map(preferredDomains.contains) ?? false }) {
             return match
         }
         return emails.first

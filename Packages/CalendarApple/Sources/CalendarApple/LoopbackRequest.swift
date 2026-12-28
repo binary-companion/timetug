@@ -1,5 +1,13 @@
 import Foundation
 
+extension Array where Element == URLQueryItem {
+    /// The item named `name` only when it occurs once; nil when it is absent or repeated.
+    func unique(named name: String) -> URLQueryItem? {
+        let matches = filter { $0.name == name }
+        return matches.count == 1 ? matches[0] : nil
+    }
+}
+
 enum LoopbackRequest {
     /// The full URL of an OAuth redirect: a `GET` whose target's query has `code` or `error`. Anything else
     /// (favicon, probes) is nil so the listener keeps waiting.
@@ -13,9 +21,8 @@ enum LoopbackRequest {
               components.path == expectedPath,
               components.host == "127.0.0.1", components.port == Int(port),
               let items = components.queryItems,
-              items.filter({ $0.name == "state" }).count == 1,
-              items.first(where: { $0.name == "state" })?.value == expectedState,
-              items.filter({ $0.name == "code" }).count + items.filter({ $0.name == "error" }).count == 1 else { return nil }
+              items.unique(named: "state")?.value == expectedState,
+              items.filter({ $0.name == "code" || $0.name == "error" }).count == 1 else { return nil }
         return components.url
     }
 }

@@ -7,9 +7,7 @@ import XCTest
 @MainActor
 final class UserDefaultsSettingsStorageTests: XCTestCase {
     private func freshDefaults() -> KeyRecordingDefaults {
-        let name = "TimeTugTests-\(UUID().uuidString)"
-        let defaults = KeyRecordingDefaults(suiteName: name)!
-        addTeardownBlock { defaults.removePersistentDomain(forName: name) }
+        let defaults = KeyRecordingDefaults(suiteName: makeTemporarySuiteName("TimeTugTests"))!
         return defaults
     }
 

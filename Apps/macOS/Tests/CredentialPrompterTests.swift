@@ -2,13 +2,6 @@ import TimeTugKit
 import XCTest
 @testable import TimeTug
 
-/// Polls `condition` on the main actor for up to two seconds.
-@MainActor
-func waitUntil(_ condition: () -> Bool, file: StaticString = #filePath, line: UInt = #line) async throws {
-    for _ in 0..<200 where !condition() { try await Task.sleep(for: .milliseconds(10)) }
-    XCTAssertTrue(condition(), "timed out waiting", file: file, line: line)
-}
-
 @MainActor
 final class CredentialPrompterTests: XCTestCase {
     private let fields = [

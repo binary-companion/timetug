@@ -84,7 +84,6 @@ struct AboutView: View {
     let onDone: () -> Void
 
     @Environment(\.colorScheme) private var colorScheme
-    private static let brandBlue = Color(red: 0.18, green: 0.48, blue: 0.96)
     private var palette: AboutPalette { colorScheme == .dark ? .dark : .light }
 
     var body: some View {
@@ -93,7 +92,7 @@ struct AboutView: View {
             Button("Done") { onDone() }
                 .keyboardShortcut(.defaultAction)
                 .buttonStyle(.borderedProminent)
-                .tint(Self.brandBlue)
+                .tint(BrandColors.tugBlue)
                 .padding(.top, 4)
         }
         .padding(24)

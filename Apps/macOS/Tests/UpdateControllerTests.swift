@@ -13,10 +13,7 @@ final class UpdateControllerTests: XCTestCase {
     }
 
     private func freshDefaults() -> UserDefaults {
-        let name = "TimeTugTests-\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: name)!
-        addTeardownBlock { defaults.removePersistentDomain(forName: name) }
-        return defaults
+        makeTemporaryDefaults("TimeTugTests").defaults
     }
 
     private func make(_ driver: FakeDriver = FakeDriver(), defaults: UserDefaults? = nil) -> UpdateController {

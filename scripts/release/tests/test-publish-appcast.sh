@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
-cd "$(dirname "$0")/../../.."
-T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
+# shellcheck source=scripts/dev/test-lib.sh
+source "$(dirname "$0")/../../dev/test-lib.sh"
+cd "$ROOT"
 export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
 git init -q --bare "$T/remote.git"
-fail() { echo "FAIL: $*" >&2; exit 1; }
 
 echo "=== Test 1: Basic publish with pruning ===" >&2
 pub() { # pub <version> [channel]
@@ -22,9 +22,9 @@ count="$(grep -c '<item>' "$T/check/appcast.xml")"
 echo "PASS: Test 1" >&2
 
 echo "=== Test 2: Commit fails when git identity is missing ===" >&2
-T2="$(mktemp -d)"; trap 'rm -rf "$T" "$T2"' EXIT
+T2="$T/two"; mkdir "$T2"
 git init -q --bare "$T2/remote.git"
-git_config_global="$(mktemp)"; trap 'rm -rf "$T" "$T2" "$git_config_global"' EXIT
+git_config_global="$T2/gitconfig"
 # Create a git config that requires identity but doesn't provide it
 echo "[user]" > "$git_config_global"
 echo "  useConfigOnly = true" >> "$git_config_global"
@@ -43,7 +43,7 @@ remote_commits=$(git -C "$T2/remote.git" rev-list --all 2>/dev/null | wc -l)
 echo "PASS: Test 2" >&2
 
 echo "=== Test 3: Retry on rejected push ===" >&2
-T3="$(mktemp -d)"; trap 'rm -rf "$T" "$T2" "$T3"' EXIT
+T3="$T/three"; mkdir "$T3"
 git init -q --bare "$T3/remote.git"
 # Initialize gh-pages branch with a dummy commit so it exists for the retry
 (
@@ -73,7 +73,7 @@ chmod +x "$T3/remote.git/hooks/pre-receive"
 output="$(scripts/release/publish-appcast.sh "$T3/remote.git" -- \
   --title "Test" --version "200" --short "1.0" --url "https://e/1.zip" \
   --length 1 --signature S --min-system 14.0 2>&1)" || true
-echo "$output" | grep -q "push rejected (attempt 1)" || fail "expected 'push rejected (attempt 1)' in output: $output"
+grep -q "push rejected (attempt 1)" <<<"$output" || fail "expected 'push rejected (attempt 1)' in output: $output"
 # Verify the item was added
 git clone -q --branch gh-pages "$T3/remote.git" "$T3/check"
 grep -q "https://e/1.zip" "$T3/check/appcast.xml" || fail "expected item URL in appcast.xml"

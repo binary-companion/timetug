@@ -14,6 +14,8 @@
 # --at-least turns "refuse to go backwards" into "do nothing": when the pin is already at or above the version
 # the script exits 0 without changing a file, otherwise it raises the pin as usual. It never lowers a pin.
 set -euo pipefail
+# shellcheck source=scripts/ci/library-pin.sh
+source "$(dirname "$0")/library-pin.sh"
 
 usage() {
   echo "usage: bump-pin.sh [--at-least] timetug-shared X.Y.Z [repo-root]" >&2
@@ -27,40 +29,20 @@ library="$1"
 version="$2"
 
 # The library's project.yml key; anything else is refused (a bare version lands here too).
-case "$library" in
-  calendar-connectors)
-    echo "calendar-connectors is no longer pinned by the Mac app (phase 6 of the Rust program): the connector" >&2
-    echo "library comes inside timetug-shared. Bump timetug-shared instead." >&2
-    exit 2 ;;
-  timetug-shared) KEY=TimeTugShared ;;
-  *) echo "unknown library: $library" >&2; usage ;;
-esac
+if is_retired_library "$library"; then
+  print_retired_library_message " Bump timetug-shared instead."
+  exit 2
+fi
+KEY="$(library_pin_key "$library")" || { echo "unknown library: $library" >&2; usage; }
 cd "${3:-$(dirname "$0")/../..}"
 
-SEMVER='^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$'
-URL="https://github.com/binary-companion/$library"
-PROJECT=Apps/macOS/project.yml
+URL="$(library_pin_url "$library")"
 
-if ! [[ "$version" =~ $SEMVER ]]; then
-  echo "not X.Y.Z: $version" >&2
-  exit 2
-fi
-[ -f "$PROJECT" ] || { echo "$PROJECT not found in $PWD" >&2; exit 2; }
-
-# Both values reach perl through the environment, never through the program text. $KEY and $URL come from the
-# table above, never from the arguments.
-export BUMP_KEY="$KEY" BUMP_URL="$URL"
+require_library_version "$version" || exit 2
+require_pin_project || exit 2
 
 # The pin as it stands: the exactVersion that follows the library's url inside its entry.
-current="$(perl -0ne 'print $1 if m{^[ \t]+\Q$ENV{BUMP_KEY}\E:[ \t]*\n[ \t]+url:[ \t]*\Q$ENV{BUMP_URL}\E[ \t]*\n[ \t]+exactVersion:[ \t]*([0-9.]+)[ \t]*$}m' "$PROJECT")"
-if [ -z "$current" ]; then
-  echo "$PROJECT has no $KEY pin with url $URL followed by exactVersion" >&2
-  exit 2
-fi
-if ! [[ "$current" =~ $SEMVER ]]; then
-  echo "current pin is not X.Y.Z: $current" >&2
-  exit 2
-fi
+current="$(pinned_version "$library")" || exit 2
 
 # Numeric comparison, field by field (1.10.0 is above 1.2.3; sort -V is not portable to every host).
 IFS=. read -r cur_major cur_minor cur_patch <<<"$current"
@@ -78,10 +60,12 @@ if (( older )); then
   exit 2
 fi
 
-export BUMP_VERSION="$version" BUMP_MAJOR="$new_major"
+# The values reach perl through the environment, never through the program text. $KEY and $URL come from the
+# shared table, never from the arguments.
+export BUMP_KEY="$KEY" BUMP_URL="$URL" BUMP_VERSION="$version" BUMP_MAJOR="$new_major"
 perl -0pi -e '
   s{(^[ \t]+\Q$ENV{BUMP_KEY}\E:[ \t]*\n[ \t]+url:[ \t]*\Q$ENV{BUMP_URL}\E[ \t]*\n[ \t]+exactVersion:[ \t]*)[0-9.]+}{$1$ENV{BUMP_VERSION}}m
-' "$PROJECT"
+' "$LIBRARY_PIN_PROJECT"
 
 shopt -s nullglob
 for manifest in Packages/*/Package*.swift; do

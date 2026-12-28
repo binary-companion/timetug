@@ -32,9 +32,9 @@ enum SettingsPane: String, CaseIterable, Hashable, Identifiable {
         case .general: Color.gray
         case .appearance: Color(white: 0.3)
         case .accounts: Color(red: 0.20, green: 0.70, blue: 0.40)
-        case .calendars: Color(red: 0.18, green: 0.48, blue: 0.96)
+        case .calendars: BrandColors.tugBlue
         case .ai: Color(red: 0.55, green: 0.36, blue: 0.90)
-        case .tugRules: Color(red: 1.0, green: 0.62, blue: 0.10)
+        case .tugRules: BrandColors.tugOrange
         }
     }
 }
@@ -70,9 +70,10 @@ final class SettingsNavigation: ObservableObject {
     }
 
     private static func generalDestination(for id: String) -> GeneralDestination? {
-        switch id {
-        case "software-update", "automatic-updates", "beta-updates": .softwareUpdate
-        default: nil
+        guard let anchor = SettingsAnchor(rawValue: id) else { return nil }
+        switch anchor {
+        case .softwareUpdate, .automaticUpdates, .betaUpdates: return .softwareUpdate
+        default: return nil
         }
     }
 }
@@ -96,5 +97,10 @@ extension View {
     /// Tints this control's background while `navigation.highlightedID == id`.
     func settingsHighlight(_ id: String, navigation: SettingsNavigation) -> some View {
         modifier(SettingsHighlight(id: id, navigation: navigation))
+    }
+
+    /// Tints this control's background while its search anchor is highlighted.
+    func settingsHighlight(_ anchor: SettingsAnchor, navigation: SettingsNavigation) -> some View {
+        settingsHighlight(anchor.rawValue, navigation: navigation)
     }
 }

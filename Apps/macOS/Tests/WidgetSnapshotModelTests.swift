@@ -45,9 +45,7 @@ final class WidgetSnapshotModelTests: XCTestCase {
     }
 
     func testStoreReadsTheFixtureFile() throws {
-        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        addTeardownBlock { try? FileManager.default.removeItem(at: dir) }
+        let dir = try makeTemporaryDirectory()
         let url = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "agenda-snapshot-2.x", withExtension: "json"))
         try FileManager.default.copyItem(at: url, to: dir.appendingPathComponent(WidgetSnapshotStore.fileName))
         XCTAssertEqual(WidgetSnapshotStore(directory: dir).read()?.events.count, 3)

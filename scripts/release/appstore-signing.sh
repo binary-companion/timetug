@@ -8,6 +8,8 @@
 # install writes the App Store Connect key to $RUNNER_TEMP/AuthKey.p8 and puts the certificates in a temporary keychain
 # that is searched first; remove undoes both.
 set -euo pipefail
+# shellcheck source=scripts/release/keychain.sh
+source "$(dirname "$0")/keychain.sh"
 action="${1:-}"
 TMP="${RUNNER_TEMP:?RUNNER_TEMP is required}"
 KEYCHAIN="$TMP/appstore-signing.keychain-db"
@@ -21,19 +23,16 @@ case "$action" in
     done
     if [ -n "${GITHUB_ACTIONS:-}" ]; then echo "::add-mask::${APPSTORE_CERT_PASSWORD}"; fi
     password="$(uuidgen)"
-    original="$(security list-keychains -d user | tr -d '"' | tr '\n' ' ')"
-    security create-keychain -p "$password" "$KEYCHAIN"
-    security set-keychain-settings -lut 21600 "$KEYCHAIN"
-    security unlock-keychain -p "$password" "$KEYCHAIN"
+    original="$(keychain_list)"
+    keychain_create "$KEYCHAIN" "$password"
     for var in APPSTORE_DISTRIBUTION_CERT_P12 APPSTORE_INSTALLER_CERT_P12; do
       echo "${!var}" | base64 --decode > "$TMP/$var.p12"
-      security import "$TMP/$var.p12" -k "$KEYCHAIN" -P "$APPSTORE_CERT_PASSWORD" \
-        -T /usr/bin/codesign -T /usr/bin/productbuild -T /usr/bin/security >/dev/null
+      keychain_import "$KEYCHAIN" "$TMP/$var.p12" "$APPSTORE_CERT_PASSWORD" \
+        /usr/bin/codesign /usr/bin/productbuild /usr/bin/security
       rm -f "$TMP/$var.p12"
     done
-    security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$password" "$KEYCHAIN" >/dev/null
-    # shellcheck disable=SC2086
-    security list-keychains -d user -s "$KEYCHAIN" $original
+    keychain_partition "$KEYCHAIN" "$password"
+    keychain_select "$KEYCHAIN" "$original"
     mkdir -p "$PROFILES"
     echo "$APPSTORE_APP_PROFILE" | base64 --decode > "$PROFILES/timetug-app-store.provisionprofile"
     echo "$APPSTORE_WIDGET_PROFILE" | base64 --decode > "$PROFILES/timetug-widgets-app-store.provisionprofile"
@@ -50,7 +49,7 @@ case "$action" in
     security find-identity -v "$KEYCHAIN" | sed -n 's/^ *[0-9]*) [0-9A-F]* "\(.*\)"$/identity: \1/p'
     ;;
   remove)
-    security delete-keychain "$KEYCHAIN" >/dev/null 2>&1 || true
+    keychain_delete "$KEYCHAIN"
     rm -f "$TMP/AuthKey.p8" "$PROFILES/timetug-app-store.provisionprofile" "$PROFILES/timetug-widgets-app-store.provisionprofile"
     ;;
   *) echo "usage: $0 install | remove" >&2; exit 2 ;;

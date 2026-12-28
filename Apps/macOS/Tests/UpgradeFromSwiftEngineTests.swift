@@ -29,9 +29,7 @@ final class UpgradeFromSwiftEngineTests: XCTestCase {
 
     func testTheEngineReadsAnExistingDataDirectoryInPlace() async throws {
         // The data directory: a copy of the fixture's data files.
-        let directory = FakeEngineHost.temporaryDirectory()
-        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        addTeardownBlock { try? FileManager.default.removeItem(at: directory) }
+        let directory = try makeTemporaryDirectory("TimeTugTests-upgrade")
         for name in Self.dataFiles {
             try FileManager.default.copyItem(
                 at: Self.fixtureDirectory.appendingPathComponent(name), to: directory.appendingPathComponent(name))
@@ -40,9 +38,8 @@ final class UpgradeFromSwiftEngineTests: XCTestCase {
         XCTAssertEqual(before, Self.dataFiles.sorted())
 
         // UserDefaults as the last release left it: the takeover JSON under today's key.
-        let suiteName = "TimeTugTests-upgrade-\(UUID().uuidString)"
+        let suiteName = makeTemporarySuiteName("TimeTugTests-upgrade")
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
-        addTeardownBlock { defaults.removePersistentDomain(forName: suiteName) }
         let takeoverJSON = try read(Self.fixtureDirectory.appendingPathComponent("userdefaults-takeoverSettings.v1.json"))
         defaults.set(takeoverJSON, forKey: UserDefaultsSettingsStorage.takeoverKey)
         defaults.set(false, forKey: UserDefaultsSettingsStorage.inferenceKey)

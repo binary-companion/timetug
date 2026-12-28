@@ -36,6 +36,21 @@ enum RemoteTestResult: Equatable {
     case succeeded, notConsented, noKey, badKey, rateLimited, dailyLimit, offline, timedOut, badReply, providerError
 }
 
+extension RemoteSendIssue {
+    /// The connection-test result for a failed send.
+    var testResult: RemoteTestResult {
+        switch self {
+        case .noKey: .noKey
+        case .badKey: .badKey
+        case .rateLimited: .rateLimited
+        case .dailyLimit: .dailyLimit
+        case .offline: .offline
+        case .timedOut: .timedOut
+        case .serverError: .providerError
+        }
+    }
+}
+
 /// Keeps the engine in step with the user's choice of external AI service:
 ///
 /// - a provider is **registered and consented** only while the user's consent for that provider is on; withdrawing it,
@@ -126,21 +141,12 @@ final class RemoteInferenceRuntime {
             return .notConsented
         }
         if outcome == .succeeded { return .succeeded }
-        switch transport.lastIssue {
-        case .noKey: return .noKey
-        case .badKey: return .badKey
-        case .rateLimited: return .rateLimited
-        case .dailyLimit: return .dailyLimit
-        case .offline: return .offline
+        if let issue = transport.lastIssue { return issue.testResult }
+        switch outcome {
+        case .badReply: return .badReply
         case .timedOut: return .timedOut
-        case .serverError: return .providerError
-        case nil:
-            switch outcome {
-            case .badReply: return .badReply
-            case .timedOut: return .timedOut
-            case .unreachable: return .offline
-            default: return .providerError
-            }
+        case .unreachable: return .offline
+        default: return .providerError
         }
     }
 }

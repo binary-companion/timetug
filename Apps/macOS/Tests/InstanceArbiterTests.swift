@@ -9,10 +9,7 @@ final class InstanceArbiterTests: XCTestCase {
     }
 
     private func tempFiles() throws -> InstanceFiles {
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("InstanceArbiterTests-\(UUID().uuidString)", isDirectory: true)
-        try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
-        addTeardownBlock { try? FileManager.default.removeItem(at: url) }
-        return InstanceFiles(directory: url)
+        InstanceFiles(directory: try makeTemporaryDirectory("InstanceArbiterTests"))
     }
 
     /// The build number decides which copy is newer, so the tests name copies by it.

@@ -21,8 +21,8 @@ final class StatusItemController: NSObject {
     /// The display of the last menu bar click (fallbacks: the item's own screen, then the main screen).
     var clickedScreen: NSScreen? { lastClickedScreen ?? item.button?.window?.screen ?? NSScreen.main }
 
-    /// The brand accent used for the "soon" icon; matches `SettingsPane.tugRules`'s icon color.
-    private static let soonColor = NSColor(red: 1.0, green: 0.62, blue: 0.10, alpha: 1)
+    /// The brand accent used for the "soon" icon; shared with `SettingsPane.tugRules`'s icon color.
+    private static let soonColor = NSColor(BrandColors.tugOrange)
 
     init(popoverContent: NSViewController, onOpenSettings: @escaping () -> Void,
          onCheckForUpdates: @escaping () -> Void, onOpenAbout: @escaping () -> Void) {

@@ -13,6 +13,11 @@ enum MenuBarDisplayMode: String, CaseIterable, Codable {
     }
 }
 
+/// The behaviour settings the engine owns, used as the key for in-flight edits and their command lanes.
+enum BehaviourKey: String {
+    case takeover, inference, systemCalendar
+}
+
 /// The Mac app's settings. Presentation preferences (menu bar mode, appearance, popup card style) live here; the
 /// behaviour settings (takeover rules, inference, the Apple Calendar switch) belong to the engine and are mirrored
 /// here for the views. Both are stored in UserDefaults under the keys the app has always used.
@@ -28,6 +33,14 @@ final class SettingsStore: ObservableObject {
         case takeover(from: TakeoverSettings, to: TakeoverSettings)
         case inference(Bool)
         case systemCalendar(Bool)
+
+        var key: BehaviourKey {
+            switch self {
+            case .takeover: .takeover
+            case .inference: .inference
+            case .systemCalendar: .systemCalendar
+            }
+        }
     }
 
     private static let modeKey = "menuBarMode.v1"

@@ -118,19 +118,7 @@ jobs:
         if: steps.signing.outputs.go == 'true'
         env:
           SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
-        run: |
-          ZIP="dist/TimeTug-${APP_VERSION}.zip"
-          scripts/release/make-update-zip.sh dist/TimeTug.app "$ZIP"
-          BIN="$(scripts/release/fetch-sparkle-tools.sh "$RUNNER_TEMP/sparkle")"
-          KEY="$RUNNER_TEMP/sparkle.key"; umask 077
-          trap 'rm -f "$KEY"' EXIT
-          printf '%s' "$SPARKLE_PRIVATE_KEY" > "$KEY"
-          SIG="$("$BIN/sign_update" --ed-key-file "$KEY" "$ZIP")"; rm -f "$KEY"
-          SIG_VALUE="$(sed -n 's/.*sparkle:edSignature="\([^"]*\)".*/\1/p' <<<"$SIG")"
-          [ -n "$SIG_VALUE" ] || { echo "::error::could not read edSignature from sign_update output"; exit 1; }
-          echo "SIGNATURE=$SIG_VALUE" >> "$GITHUB_ENV"
-          echo "LENGTH=$(stat -f%z "$ZIP")" >> "$GITHUB_ENV"
-          echo "ZIP=$ZIP" >> "$GITHUB_ENV"
+        run: scripts/release/sign-update.sh dist/TimeTug.app "dist/TimeTug-${APP_VERSION}.zip" >> "$GITHUB_ENV"
       - name: Create and publish the prerelease
         if: steps.signing.outputs.go == 'true'
         env:
@@ -142,7 +130,7 @@ jobs:
           if git ls-remote --exit-code --tags origin "refs/tags/beta-${BUILD_NUMBER}" >/dev/null 2>&1; then
             echo "::error::tag beta-${BUILD_NUMBER} already exists"; exit 1
           fi
-          gh release create "beta-${BUILD_NUMBER}" "$ZIP" --draft --prerelease \
+          gh release create "beta-${BUILD_NUMBER}" "$UPDATE_ZIP" --draft --prerelease \
             --title "TimeTug ${APP_VERSION}" --target "$HEAD_SHA" \
             --notes "Beta build from ${HEAD_SHA}"
           # Publish BEFORE the appcast so the appcast never references an undownloadable asset.
@@ -151,17 +139,15 @@ jobs:
         if: steps.signing.outputs.go == 'true'
         run: |
           TAG="beta-${BUILD_NUMBER}"
-          URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/$(basename "$ZIP")"
-          BODY="$(gh api "repos/${GITHUB_REPOSITORY}/releases/tags/${TAG}" --jq .body)"
+          URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/$(basename "$UPDATE_ZIP")"
           NOTES_FILE="$RUNNER_TEMP/notes.html"
-          jq -n --arg text "$BODY" --arg repo "$GITHUB_REPOSITORY" '{text:$text,mode:"gfm",context:$repo}' \
-            | gh api /markdown --input - | python3 scripts/release/wrap-notes-html.py > "$NOTES_FILE"
+          scripts/release/release-notes-html.sh "$TAG" "$NOTES_FILE"
           git config --global user.name "github-actions[bot]"
           git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
           PRUNED="$(scripts/release/publish-appcast.sh "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" \
             --keep-betas 5 -- \
             --title "TimeTug ${APP_VERSION}" --version "$BUILD_NUMBER" --short "$APP_VERSION" --url "$URL" \
-            --length "$LENGTH" --signature "$SIGNATURE" --min-system 14.0 --channel beta \
+            --length "$UPDATE_LENGTH" --signature "$UPDATE_SIGNATURE" --min-system 14.0 --channel beta \
             --notes-html-file "$NOTES_FILE")"
           for u in $PRUNED; do
             tag="$(sed -n 's#.*/download/\(beta-[0-9]*\)/.*#\1#p' <<<"$u")"

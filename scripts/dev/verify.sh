@@ -54,10 +54,10 @@ run_app() {
 run_release() {
   need bash; need python3; need node
   python3 -c 'import yaml' >/dev/null 2>&1 || { echo 'missing prerequisite: PyYAML (scripts/ci/requirements-test.txt)' >&2; exit 2; }
-  for test in scripts/ci/tests/test-*.sh scripts/release/tests/test-*.sh scripts/dev/tests/test-use-local-library.sh; do
+  for test in scripts/*/tests/test-*.sh; do
+    [ -e "$test" ] || continue
     run "$(basename "$test" .sh)" bash "$test"
   done
-  run wrapper-tests bash scripts/dev/tests/test-verify.sh
   run tug-relevance-shadow python3 scripts/dev/tests/test_tug_relevance_shadow.py
   run python-appcast python3 -m unittest discover -s scripts/release/tests -p 'test_*.py'
   run website node --test site/tests/download.test.js

@@ -15,6 +15,8 @@
 #   BUILD_DIR    scratch directory holding the virtualenv (default: build)
 #   DMG_SUFFIX   optional file name suffix, e.g. -unsigned -> TimeTug-<version>-unsigned.dmg
 set -euo pipefail
+# shellcheck source=scripts/release/dmg-venv.sh
+source "$(dirname "$0")/dmg-venv.sh"
 
 : "${VERSION:?VERSION is required (e.g. 1.2.3)}"
 cd "$(dirname "$0")/../.."
@@ -37,12 +39,7 @@ trap 'rm -rf "$work"' EXIT
 
 # Throwaway virtualenv with the pinned dmgbuild (re-created when the pin changes).
 venv="$BUILD_DIR/dmg-venv"
-if [ ! -x "$venv/bin/dmgbuild" ] || ! cmp -s "$DMG_DIR/requirements.txt" "$venv/requirements.installed"; then
-  rm -rf "$venv"
-  python3 -m venv "$venv"
-  "$venv/bin/pip" install --quiet --disable-pip-version-check -r "$DMG_DIR/requirements.txt"
-  cp "$DMG_DIR/requirements.txt" "$venv/requirements.installed"
-fi
+ensure_dmg_venv "$venv" "$DMG_DIR/requirements.txt"
 
 # One hi-dpi TIFF so Finder picks the 1x or 2x image for the display.
 tiffutil -cathidpicheck "$DMG_DIR/background.png" "$DMG_DIR/background@2x.png" \

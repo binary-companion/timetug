@@ -3,17 +3,11 @@ import XCTest
 
 final class SharedInfraTests: XCTestCase {
     private func freshSettings() -> SharedSettings {
-        let name = "TimeTugShared-\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: name)!
-        addTeardownBlock { defaults.removePersistentDomain(forName: name) }
-        return SharedSettings(defaults: defaults)
+        SharedSettings(defaults: makeTemporaryDefaults("TimeTugShared").defaults)
     }
 
     private func tempDir() throws -> URL {
-        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        addTeardownBlock { try? FileManager.default.removeItem(at: dir) }
-        return dir
+        try makeTemporaryDirectory()
     }
 
     func testUnsetKeyIsNil() { XCTAssertNil(freshSettings().bool(.enableTug)) }

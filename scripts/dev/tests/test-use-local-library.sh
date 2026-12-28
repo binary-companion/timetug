@@ -3,10 +3,9 @@
 # library since phase 6). The "checkout" is a directory with a Package.swift and a stub scripts/dev/build-xcframework.sh.
 # Needs PyYAML on PATH (check-shared-pins.py reads project.yml).
 set -euo pipefail
-cd "$(dirname "$0")/../../.."
-SRC="$PWD"
-T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
-fail() { echo "FAIL: $*" >&2; exit 1; }
+# shellcheck source=scripts/dev/test-lib.sh
+source "$(dirname "$0")/../../dev/test-lib.sh"
+SRC="$ROOT"
 g() { git -c user.name=t -c user.email=t@t "$@"; }
 ORG=https://github.com/binary-companion
 # Runs a command, keeping its exit status in $rc and its output in $out.
@@ -30,7 +29,7 @@ exercise() {
   printf '#!/usr/bin/env bash\ntouch "%s/badbuild-ran"\n' "$W" > "$W/badbuild/$lib/scripts/dev/build-xcframework.sh"
   chmod +x "$W/nobuild/$lib/scripts/dev/build-xcframework.sh" "$W/badbuild/$lib/scripts/dev/build-xcframework.sh"
   cp "$SRC/scripts/dev/use-local-library.sh" "$R/scripts/dev/"
-  cp "$SRC/scripts/ci/check-shared-pins.py" "$R/scripts/ci/"
+  cp "$SRC/scripts/ci/check-shared-pins.py" "$SRC/scripts/ci/library-pin.sh" "$R/scripts/ci/"
   # The same shape as the real tree: the library pinned, another package pinned, a local package, and
   # manifests that depend on the library by URL (Package.swift and the version-specific variant SwiftPM
   # prefers) next to a local sibling dependency.
@@ -62,7 +61,7 @@ exercise() {
   [ -f $BACKUP/after.sha256 ] || fail "$lib: the override recorded no hashes"
   # Only this library's entry may differ from the committed project file (the other library and the other
   # packages keep their pins).
-  git show HEAD:$PROJECT | grep -q "$key:" || fail "$lib: fixture has no $key entry"
+  git grep -q "$key:" HEAD -- $PROJECT || fail "$lib: fixture has no $key entry"
   [ "$(git show HEAD:$PROJECT | without_entry)" = "$(without_entry < $PROJECT)" ] || fail "$lib: lines outside the $key entry changed"
   grep -q "$otherkey:" $PROJECT || fail "$lib: the $otherkey entry is gone"
   grep -q "url: https://github.com/sparkle-project/Sparkle\$" $PROJECT || fail "$lib: the $otherkey entry lost its url"

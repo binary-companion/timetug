@@ -1,14 +1,19 @@
+import Foundation
 import SwiftUI
 
-extension Color {
-    /// Accepts the "#RRGGBB" form Core normalizes to; falls back to the accent colour.
-    init(hex: String?) {
-        guard let hex, hex.hasPrefix("#"), hex.count == 7, let value = UInt32(hex.dropFirst(), radix: 16) else {
-            self = .accentColor
-            return
-        }
-        self.init(red: Double((value >> 16) & 0xFF) / 255, green: Double((value >> 8) & 0xFF) / 255,
-                  blue: Double(value & 0xFF) / 255)
+extension AgendaEntry {
+    /// The snapshot when there is one and it is not stale at the entry's date.
+    var freshSnapshot: WidgetSnapshot? {
+        guard let snapshot, !snapshot.isStale(now: date) else { return nil }
+        return snapshot
+    }
+}
+
+extension WidgetEvent {
+    /// The event's join link when `JoinURLPolicy` allows it.
+    var allowedJoinURL: URL? {
+        guard let joinURL, JoinURLPolicy.isAllowed(joinURL) else { return nil }
+        return joinURL
     }
 }
 

@@ -50,7 +50,7 @@ never EventKitSource "$UI CalendarApple AppleIntelligenceInference" $P/EventKitS
 never CalendarApple "SwiftUI UIKit WidgetKit EventKitSource AppleIntelligenceInference" $P/CalendarApple/Sources
 never AppleIntelligenceInference "$UI EventKitSource CalendarApple" $P/AppleIntelligenceInference/Sources
 # EventKit only in EventKitSource, Foundation Models only in the inference package; Sparkle only in the app target.
-for d in $P/*; do
+for d in "$P"/*; do
   [ "$d" = $P/EventKitSource ] || never "$d" EventKit "$d"
   [ "$d" = $P/AppleIntelligenceInference ] || never "$d" FoundationModels "$d"
 done
@@ -79,7 +79,7 @@ manifests() {
     -name 'Package*.swift' \( -type f -o -type l \) -print | LC_ALL=C sort
 }
 while IFS= read -r manifest; do
-  name="${manifest#$P/}"
+  name="${manifest#"$P"/}"
   case "$name" in */*) name="${name%%/*}" ;; *) continue ;; esac   # a file directly in Packages/ is not a package manifest
   if ! allowed="$(allowed_deps "$name")"; then
     report "$manifest:1" "no rule for $P/$name in scripts/ci/check-architecture.sh; add its allowed dependencies (and update docs/architecture.md)"

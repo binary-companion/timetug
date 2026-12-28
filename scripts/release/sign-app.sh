@@ -10,6 +10,8 @@
 # profile-signed build; with a profile, also set APPLE_TEAM_ID and MACOS_PROVISIONING_PROFILE_BASE64).
 # The temporary keychain and decoded certificate are removed on exit. Nothing here prints secrets.
 set -euo pipefail
+# shellcheck source=scripts/release/keychain.sh
+source "$(dirname "$0")/keychain.sh"
 cd "$(dirname "$0")/../.."
 APP_PATH="${1:-dist/TimeTug.app}"
 ENTITLEMENTS="Apps/macOS/Sources/TimeTug.entitlements"
@@ -32,25 +34,18 @@ else
   if [ -n "${GITHUB_ACTIONS:-}" ]; then echo "::add-mask::${MACOS_CERTIFICATE_PASSWORD}"; fi
   KEYCHAIN="$WORK/signing.keychain-db"
   KEYCHAIN_PASSWORD="$(uuidgen)"
-  ORIGINAL_KEYCHAINS="$(security list-keychains -d user | tr -d '"' | tr '\n' ' ')"
+  ORIGINAL_KEYCHAINS="$(keychain_list)"
   cleanup() {
-    # shellcheck disable=SC2086
-    security list-keychains -d user -s $ORIGINAL_KEYCHAINS >/dev/null 2>&1 || true
-    security delete-keychain "$KEYCHAIN" >/dev/null 2>&1 || true
+    keychain_restore "$KEYCHAIN" "$ORIGINAL_KEYCHAINS"
     rm -rf "$WORK"
   }
   trap cleanup EXIT
   echo "$MACOS_CERTIFICATE_P12_BASE64" | base64 --decode > "$WORK/cert.p12"
-  security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
-  security set-keychain-settings -lut 21600 "$KEYCHAIN"
-  security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
-  security import "$WORK/cert.p12" -k "$KEYCHAIN" -P "$MACOS_CERTIFICATE_PASSWORD" \
-    -T /usr/bin/codesign -T /usr/bin/security >/dev/null
-  security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN" >/dev/null
-  # shellcheck disable=SC2086
-  security list-keychains -d user -s "$KEYCHAIN" $ORIGINAL_KEYCHAINS
-  IDENTITY="$(security find-identity -v -p codesigning "$KEYCHAIN" \
-    | sed -n "s/.*\"\(Developer ID Application: .*(${APPLE_TEAM_ID})\)\".*/\1/p" | head -n 1)"
+  keychain_create "$KEYCHAIN" "$KEYCHAIN_PASSWORD"
+  keychain_import "$KEYCHAIN" "$WORK/cert.p12" "$MACOS_CERTIFICATE_PASSWORD" /usr/bin/codesign /usr/bin/security
+  keychain_partition "$KEYCHAIN" "$KEYCHAIN_PASSWORD"
+  keychain_select "$KEYCHAIN" "$ORIGINAL_KEYCHAINS"
+  IDENTITY="$(keychain_find_developer_id "$KEYCHAIN" "$APPLE_TEAM_ID")"
   [ -n "$IDENTITY" ] || { echo "error: no 'Developer ID Application' identity for team $APPLE_TEAM_ID" >&2; exit 1; }
   KEYCHAIN_ARGS=(--keychain "$KEYCHAIN")
   echo "Signing with: $IDENTITY"

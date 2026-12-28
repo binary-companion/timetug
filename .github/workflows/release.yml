@@ -169,23 +169,12 @@ jobs:
           RELEASE_PRERELEASE: ${{ github.event.release.prerelease }}
         run: |
           VERSION="$(cat dist/version.txt)"
-          ZIP="dist/TimeTug-${VERSION}.zip"
-          scripts/release/make-update-zip.sh dist/TimeTug.app "$ZIP"
-          BIN="$(scripts/release/fetch-sparkle-tools.sh "$RUNNER_TEMP/sparkle")"
-          KEY="$RUNNER_TEMP/sparkle.key"; umask 077
-          trap 'rm -f "$KEY"' EXIT
-          printf '%s' "$SPARKLE_PRIVATE_KEY" > "$KEY"
-          SIG="$("$BIN/sign_update" --ed-key-file "$KEY" "$ZIP")"; rm -f "$KEY"
-          SIG_VALUE="$(sed -n 's/.*sparkle:edSignature="\([^"]*\)".*/\1/p' <<<"$SIG")"
-          [ -n "$SIG_VALUE" ] || { echo "::error::could not read edSignature from sign_update output"; exit 1; }
+          scripts/release/sign-update.sh dist/TimeTug.app "dist/TimeTug-${VERSION}.zip" >> "$GITHUB_ENV"
           UPDATE_CHANNEL=""
           # The release's own prerelease flag (draft or published), read before the upload, routes to beta
           # like a `-` suffix; the event field is a fallback.
           FLAG="$(scripts/release/release-state.sh --prerelease "$TAG")"
           if [[ "$VERSION" == *-* || "$FLAG" == true || "$RELEASE_PRERELEASE" == true ]]; then UPDATE_CHANNEL=beta; fi
-          echo "UPDATE_ZIP=$ZIP" >> "$GITHUB_ENV"
-          echo "UPDATE_SIGNATURE=$SIG_VALUE" >> "$GITHUB_ENV"
-          echo "UPDATE_LENGTH=$(stat -f%z "$ZIP")" >> "$GITHUB_ENV"
           echo "UPDATE_CHANNEL=$UPDATE_CHANNEL" >> "$GITHUB_ENV"
       - name: Verify DMG
         if: steps.signing.outputs.has_signing == 'true'
@@ -212,10 +201,8 @@ jobs:
         run: |
           VERSION="$(cat dist/version.txt)"
           URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/$(basename "$UPDATE_ZIP")"
-          BODY="$(gh api "repos/${GITHUB_REPOSITORY}/releases/tags/${TAG}" --jq .body)"
           NOTES_FILE="$RUNNER_TEMP/notes.html"
-          jq -n --arg text "$BODY" --arg repo "$GITHUB_REPOSITORY" '{text:$text,mode:"gfm",context:$repo}' \
-            | gh api /markdown --input - | python3 scripts/release/wrap-notes-html.py > "$NOTES_FILE"
+          scripts/release/release-notes-html.sh "$TAG" "$NOTES_FILE"
           git config --global user.name "github-actions[bot]"
           git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
           CHANNEL_ARGS=()

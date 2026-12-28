@@ -145,9 +145,7 @@ final class PersistedFormatCompatibilityTests: XCTestCase {
     // MARK: - Helpers
 
     private func dataDirectory(ledger: String, dedup: String) throws -> URL {
-        let directory = FakeEngineHost.temporaryDirectory()
-        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        addTeardownBlock { try? FileManager.default.removeItem(at: directory) }
+        let directory = try makeTemporaryDirectory("timetug-app-tests")
         for name in ["accounts.json", "sync-state.json"] {
             try FileManager.default.copyItem(at: Self.legacyFixtures.appendingPathComponent(name),
                                              to: directory.appendingPathComponent(name))

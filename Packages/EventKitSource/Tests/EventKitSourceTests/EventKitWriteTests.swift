@@ -4,8 +4,7 @@ import Testing
 import TimeTugKit
 @testable import EventKitSource
 
-private let start = Date(timeIntervalSince1970: 1_790_000_000)
-private let timing = EventTiming(start: start, end: start.addingTimeInterval(1800), timeZone: TimeZone(identifier: "UTC"), isAllDay: false)
+private let timing = EventTiming(start: fixtureStart, end: fixtureStart.addingTimeInterval(1800), timeZone: TimeZone(identifier: "UTC"), isAllDay: false)
 private let ref = EventRef(calendarID: "cal", eventID: "event")
 
 @Test func eventKitDeclaresWhatItCanAndCannotWrite() {
@@ -42,7 +41,7 @@ private let ref = EventRef(calendarID: "cal", eventID: "event")
 
 @Test func aRecurrenceChangeOnASingleOccurrenceIsRefusedBeforeTouchingTheStore() async {
     let source = EventKitSource()
-    let occurrence = EventRef(calendarID: "cal", eventID: "event", seriesID: "series", originalStart: start)
+    let occurrence = EventRef(calendarID: "cal", eventID: "event", seriesID: "series", originalStart: fixtureStart)
     for change in [FieldUpdate<RecurrenceRule>.clear, .set(RecurrenceRule(frequency: .weekly, end: .count(4)))] {
         await expectWriteError(.unsupported(fields: [.recurrence])) {
             _ = try await source.update(reference: occurrence, patch: EventPatch(recurrence: change), scope: .thisInstance, notify: .none)
@@ -81,8 +80,8 @@ private let ref = EventRef(calendarID: "cal", eventID: "event")
     let event = EKEvent(eventStore: store)
     event.calendar = EKCalendar(for: .event, eventStore: store)
     event.title = "Solo"
-    event.startDate = start
-    event.endDate = start.addingTimeInterval(1800)
+    event.startDate = fixtureStart
+    event.endDate = fixtureStart.addingTimeInterval(1800)
     let mapped = EventKitSource(store: store).map(event)
     #expect(mapped.seriesID == nil && mapped.originalStart == nil && mapped.sourceID == "eventkit")
 }

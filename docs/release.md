@@ -103,10 +103,7 @@ With all six Apple secrets and `SPARKLE_PRIVATE_KEY` set, the `Release` workflow
 If the run fails before it publishes a draft, the draft is intact and the workflow can simply be re-run. A re-run for an already published (non-immutable) release re-attaches the assets with `--clobber` (new bytes, new build number) and replaces the tag's appcast item (`appcast.py add` replaces an item with the same download URL; a same `sparkle:version` with a different URL is still an error). If immutable releases are on and the release is published, the re-run fails early and a failure at the appcast step is recovered by hand:
 - If only the appcast step failed, add the item by hand from a checkout of `master`, using the release's zip URL, its length in bytes and the `edSignature` (from the failed job's log, or re-sign the downloaded zip with `sign_update`). Release notes are rendered HTML embedded in the appcast item, not a link to the GitHub page (see `docs/superpowers/specs/2026-09-22-sparkle-release-notes-design.md`), so render them into a file first:
   ```bash
-  gh api "repos/<owner>/<repo>/releases/tags/v1.2.3" --jq .body \
-    | jq -Rs '{text: ., mode: "gfm", context: "<owner>/<repo>"}' \
-    | gh api /markdown --input - \
-    | python3 scripts/release/wrap-notes-html.py > /tmp/notes.html
+  GITHUB_REPOSITORY=<owner>/<repo> scripts/release/release-notes-html.sh v1.2.3 /tmp/notes.html
   scripts/release/publish-appcast.sh "https://github.com/<owner>/<repo>.git" -- \
     --title "TimeTug 1.2.3" --version <BUILD_NUMBER> --short 1.2.3 \
     --url "https://github.com/<owner>/<repo>/releases/download/v1.2.3/TimeTug-1.2.3.zip" \

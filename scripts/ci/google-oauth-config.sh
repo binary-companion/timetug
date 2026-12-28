@@ -8,8 +8,10 @@
 #   exit, keeping any EXIT trap that already exists. When neither is set it does nothing (local and PR builds stay
 #   Google-less). When only one is set it fails; values are never printed.
 # The client secret of a Desktop-app OAuth client is not confidential to Google, but it stays out of git.
+# The file and EXIT-trap handling lives in scripts/ci/oauth-xcconfig.sh.
 
-_tt_google_cleanup() { [ -z "${_TT_GOOGLE_TMP:-}" ] || rm -f "$_TT_GOOGLE_TMP"; }
+# shellcheck source=scripts/ci/oauth-xcconfig.sh
+source "$(dirname "${BASH_SOURCE[0]}")/oauth-xcconfig.sh"
 
 prepare_google_oauth_xcconfig() {
   local dir="${1:-${RUNNER_TEMP:-${TMPDIR:-/tmp}}}"
@@ -21,18 +23,6 @@ prepare_google_oauth_xcconfig() {
     echo "error: set both GOOGLE_OAUTH_CLIENT_ID and GOOGLE_OAUTH_CLIENT_SECRET, or neither" >&2
     return 1
   fi
-  mkdir -p "$dir"
-  local umask_old; umask_old="$(umask)"
-  umask 077
-  _TT_GOOGLE_TMP="$(mktemp "$dir/google-oauth.XXXXXX")" || { umask "$umask_old"; return 1; }
-  umask "$umask_old"
-  chmod 600 "$_TT_GOOGLE_TMP"
-  printf 'GOOGLE_OAUTH_CLIENT_ID = %s\nGOOGLE_OAUTH_CLIENT_SECRET = %s\n' "$id" "$secret" > "$_TT_GOOGLE_TMP"
-  # Chain onto an existing EXIT trap instead of replacing it.
-  local prev=""
-  eval "set -- $(trap -p EXIT)"
-  [ "${1:-}" = "trap" ] && prev="${3:-}"
-  # shellcheck disable=SC2064
-  trap "${prev:+$prev; }_tt_google_cleanup" EXIT
-  export TIMETUG_GOOGLE_XCCONFIG="$_TT_GOOGLE_TMP"
+  _tt_oauth_xcconfig "$dir" google-oauth TIMETUG_GOOGLE_XCCONFIG \
+    "GOOGLE_OAUTH_CLIENT_ID = $id" "GOOGLE_OAUTH_CLIENT_SECRET = $secret"
 }

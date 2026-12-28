@@ -1,7 +1,7 @@
 # Continuous integration for TimeTug. Runs on every push to master and on every pull request.
 #
 # Jobs:
-#   release-tooling  Runs release scripts, workflow contracts, and website tests on Ubuntu.
+#   release-tooling  Runs release scripts, workflow contracts, website tests, and ShellCheck on Ubuntu.
 #   app         On one macOS runner: the Swift package tests, the app's XCTest suite, the unsigned App Store
 #               build and its checks, and the release build with the unsigned DMG (`TimeTug-dmg` artifact).
 #   architecture  Checks the AGENTS.md layering rules (scripts/ci/check-architecture.sh) on Linux.
@@ -34,6 +34,11 @@ jobs:
           build/verify-venv/bin/python -m pip install -r scripts/ci/requirements-test.txt
       - name: Verify release tools, workflows, and website
         run: PATH="$PWD/build/verify-venv/bin:$PATH" scripts/dev/verify.sh release-tools
+      - name: Lint shell scripts
+        if: ${{ !cancelled() }}
+        run: |
+          BIN="$(scripts/ci/fetch-shellcheck.sh "$RUNNER_TEMP/shellcheck")"
+          PATH="$BIN:$PATH" scripts/dev/lint.sh
 
   # Every macOS check runs on one runner: GitHub often fails to hand out macOS runners, and each extra job is
   # another chance to lose the run.
@@ -140,15 +145,10 @@ jobs:
           if-no-files-found: error
 
   # The layering rules from AGENTS.md that the compiler does not enforce (imports, Package.swift
-  # dependencies), plus the tests of the check, of scripts/dev/affected-tests.sh and of the release preflight.
+  # dependencies). The check's own tests run with every other script test in release-tooling.
   architecture:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Check architecture rules
         run: scripts/ci/check-architecture.sh
-      - name: Test the checks
-        run: |
-          scripts/ci/tests/test-check-architecture.sh
-          scripts/dev/tests/test-affected-tests.sh
-          scripts/release/tests/test-preflight.sh

@@ -23,8 +23,7 @@ struct AccountsListBox: View {
             Divider()
             bar
         }
-        .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 8))
-        .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color(nsColor: .separatorColor)))
+        .settingsCard(cornerRadius: 8)
         .clipShape(RoundedRectangle(cornerRadius: 8))
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Accounts")
@@ -164,8 +163,7 @@ struct AppleCalendarRow: View {
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 10)
-        .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 8))
-        .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color(nsColor: .separatorColor)))
+        .settingsCard(cornerRadius: 8)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(control.groupLabel)
     }

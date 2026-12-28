@@ -98,9 +98,7 @@ struct CalendarsPane: View {
     }
 
     private func card<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
-        VStack(spacing: 0, content: content)
-            .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 10))
-            .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color(nsColor: .separatorColor)))
+        VStack(spacing: 0, content: content).settingsCard()
     }
 
     // MARK: Rows
@@ -132,7 +130,7 @@ struct CalendarsPane: View {
     private func calendarRow(_ calendar: CalendarInfo) -> some View {
         let tug = takeover(calendar.key)
         let isShown = shown(calendar.key)
-        let color = Color(hex: calendar.colorHex) ?? .secondary
+        let color = Color.hex(calendar.colorHex, fallback: .secondary)
         return VStack(spacing: 0) {
             Divider()
             HStack(spacing: 10) {
@@ -206,7 +204,7 @@ struct CalendarsPane: View {
                         .accessibilityLabel(SettingsText.skipAllDay)
                 }
                 .padding(.horizontal, 12).padding(.vertical, 8)
-                .settingsHighlight("skip-all-day", navigation: navigation)
+                .settingsHighlight(.skipAllDay, navigation: navigation)
             }
         }
     }

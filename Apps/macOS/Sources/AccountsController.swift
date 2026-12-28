@@ -44,11 +44,10 @@ final class AccountsController: ObservableObject {
     }
 
     /// Account kinds offered by `+` (system-permission kinds such as Apple Calendar are a switch, not an account).
-    /// "Other CalDAV" goes last: it is the catch-all for providers without their own entry. A kind this build cannot
-    /// offer (Google without an OAuth client configured) is not here but in `unconfiguredKindIDs`.
+    /// The menu order lives in `AccountsListModel`. A kind this build cannot offer (Google without an OAuth client
+    /// configured) is not here but in `unconfiguredKindIDs`.
     var availableKinds: [AccountKindInfo] {
-        let kinds = kindInfos.filter { $0.authorization != .system && $0.isConfigured }
-        return kinds.filter { $0.id != "caldav" } + kinds.filter { $0.id == "caldav" }
+        kindInfos.filter { $0.authorization != .system && $0.isConfigured }
     }
 
     /// Kind ids TimeTug supports in code but this build can't offer — e.g. Google without an OAuth client configured.
@@ -127,12 +126,8 @@ final class AccountsController: ObservableObject {
 
     func cancelAuthorization() { send(.cancelAuthorization) }
 
-    func removeAccount(connectionID: ConnectionID) async {
-        send(.removeAccount(connectionId: connectionID))
-    }
-
     /// Turning it off hides the calendars but keeps their stored selections, so turning it back on is lossless.
-    func setEventKitEnabled(_ enabled: Bool) async {
+    func setEventKitEnabled(_ enabled: Bool) {
         settings.eventKitEnabled = enabled
     }
 }

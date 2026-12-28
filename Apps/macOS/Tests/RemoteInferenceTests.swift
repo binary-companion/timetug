@@ -37,12 +37,6 @@ final class FakeRemoteHTTP: @unchecked Sendable {
     }
 }
 
-private func temporaryDefaults(_ test: XCTestCase) -> (UserDefaults, String) {
-    let name = "remote-inference-tests-\(UUID().uuidString)"
-    test.addTeardownBlock { UserDefaults().removePersistentDomain(forName: name) }
-    return (UserDefaults(suiteName: name)!, name)
-}
-
 final class RemoteInferenceTransportTests: XCTestCase {
     private let http = FakeRemoteHTTP()
     private let keys = RemoteKeyStore(credentials: FakeCredentialStore())
@@ -51,7 +45,8 @@ final class RemoteInferenceTransportTests: XCTestCase {
                            now: @escaping @Sendable () -> Date = Date.init) -> RemoteInferenceTransport {
         RemoteInferenceTransport(
             kind: kind, keys: keys,
-            limiter: RemoteUsageLimiter(defaults: temporaryDefaults(self).0, perMinute: perMinute, perDay: perDay, now: now),
+            limiter: RemoteUsageLimiter(defaults: makeTemporaryDefaults("remote-inference-tests").defaults,
+                                        perMinute: perMinute, perDay: perDay, now: now),
             http: http.send)
     }
 
@@ -111,6 +106,16 @@ final class RemoteInferenceTransportTests: XCTestCase {
         XCTAssertNil(transport.lastIssue, "a success clears it")
     }
 
+    func testEverySendIssueMapsToItsConnectionTestResult() {
+        let mapped: [(RemoteSendIssue, RemoteTestResult)] = [
+            (.noKey, .noKey), (.badKey, .badKey), (.rateLimited, .rateLimited), (.dailyLimit, .dailyLimit),
+            (.offline, .offline), (.timedOut, .timedOut), (.serverError, .providerError),
+        ]
+        for (issue, result) in mapped {
+            XCTAssertEqual(issue.testResult, result)
+        }
+    }
+
     func testTheRateLimitStopsSendingUntilTheMinuteHasPassed() async throws {
         try await keys.set(secret, for: .openAI)
         let clock = Clock()
@@ -126,7 +131,7 @@ final class RemoteInferenceTransportTests: XCTestCase {
     func testTheDailyCapHoldsAcrossTransportsAndResetsTheNextDay() async throws {
         try await keys.set(secret, for: .openAI)
         let clock = Clock()
-        let defaults = temporaryDefaults(self).0
+        let defaults = makeTemporaryDefaults("remote-inference-tests").defaults
         func make() -> RemoteInferenceTransport {
             RemoteInferenceTransport(kind: .openAI, keys: keys,
                                      limiter: RemoteUsageLimiter(defaults: defaults, perMinute: 100, perDay: 1, now: { clock.now }),
@@ -179,7 +184,7 @@ final class RemoteInferenceEngineTests: XCTestCase {
                      inference: Bool = true) async throws -> Run {
         let directory = FakeEngineHost.temporaryDirectory()
         addTeardownBlock { try? FileManager.default.removeItem(at: directory) }
-        let (defaults, domain) = temporaryDefaults(self)
+        let (defaults, domain) = makeTemporaryDefaults("remote-inference-tests")
         let log = RecordingDiagnostics()
         let engine = try AppConnectors.makeEngineWithUTCFallback(
             config: AppConnectors.makeConfig(dataDirectory: directory, google: nil, microsoft: nil, timeZone: "UTC"),
@@ -207,17 +212,6 @@ final class RemoteInferenceEngineTests: XCTestCase {
         return Run(engine: engine, runtime: runtime, preferences: preferences, defaults: defaults, domain: domain,
                    directory: directory, log: log)
     }
-
-    private func eventually(_ condition: @Sendable () -> Bool) async -> Bool {
-        let deadline = Date().addingTimeInterval(20)
-        while Date() < deadline {
-            if condition() { return true }
-            try? await Task.sleep(nanoseconds: 10_000_000)
-        }
-        return condition()
-    }
-
-    private func settle() async { try? await Task.sleep(nanoseconds: 600_000_000) }
 
     func testAConsentedProviderIsAskedAndItsAnswerMerges() async throws {
         http.answer(200, #"{"choice":"same"}"#)
@@ -374,7 +368,7 @@ final class InferenceSwitchingTests: XCTestCase {
     /// A new provider, model or consent makes a new transport; the per-minute ceiling is the app's, not the transport's.
     func testTheRateLimitSurvivesAChangeOfModelProviderOrConsent() async throws {
         let engine = Recorder()
-        let (defaults, _) = temporaryDefaults(self)
+        let (defaults, _) = makeTemporaryDefaults("remote-inference-tests")
         let preferences = RemoteInferencePreferences(defaults: defaults)
         let keys = RemoteKeyStore(credentials: FakeCredentialStore())
         try await keys.set(secret, for: .openAI)
@@ -414,7 +408,7 @@ final class InferenceSwitchingTests: XCTestCase {
 
     func testOnlyTheChosenFinderIsEverSelected() throws {
         let engine = Recorder()
-        let (defaults, _) = temporaryDefaults(self)
+        let (defaults, _) = makeTemporaryDefaults("remote-inference-tests")
         let preferences = RemoteInferencePreferences(defaults: defaults)
         let keys = RemoteKeyStore(credentials: FakeCredentialStore())
         let remote = RemoteInferenceRuntime(preferences: preferences, keys: keys,
@@ -448,14 +442,8 @@ private final class PairFeeds: HttpTransport, @unchecked Sendable {
     private let start = Date().addingTimeInterval(-60)
 
     static func authorization() -> FakeAuthorization {
-        let links = Links()
+        let links = LinkBox()
         return FakeAuthorization(prompt: { _ in ["link": links.next()] })
-    }
-
-    private final class Links: @unchecked Sendable {
-        private let lock = NSLock()
-        private var n = 0
-        func next() -> String { lock.withLock { n += 1; return "https://feed\(n).example.com/\(n).ics" } }
     }
 
     func send(request: HttpRequest) async throws -> HttpResponse {

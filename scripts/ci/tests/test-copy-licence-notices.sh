@@ -1,10 +1,9 @@
 #!/usr/bin/env bash
 # Tests scripts/ci/copy-licence-notices.sh against a fake SwiftPM artifacts tree: present -> copied, absent -> non-zero.
 set -euo pipefail
-cd "$(dirname "$0")/../../.."
-S="$PWD/scripts/ci/copy-licence-notices.sh"
-T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
-fail() { echo "FAIL: $*" >&2; exit 1; }
+# shellcheck source=scripts/dev/test-lib.sh
+source "$(dirname "$0")/../../dev/test-lib.sh"
+S="$ROOT/scripts/ci/copy-licence-notices.sh"
 
 # A derived-data folder shaped like Xcode's: Build/Products/Debug is BUILD_DIR, SourcePackages is beside Build.
 mk() { # mk <name>: creates $T/<name> with a full tree and prints nothing

@@ -4,13 +4,6 @@ import Testing
 import TimeTugKit
 @testable import EventKitSource
 
-private func iso(_ s: String) -> Date { ISO8601DateFormatter().date(from: s)! }
-private func newYork() -> Calendar {
-    var c = Calendar(identifier: .gregorian)
-    c.timeZone = TimeZone(identifier: "America/New_York")!
-    return c
-}
-
 @Test func weeklyRuleMapsFrequencyIntervalDaysAndCount() {
     let rule = RecurrenceRule(frequency: .weekly, interval: 2, weekdays: [.init(.monday), .init(.thursday)], end: .count(6))
     let ek = EventKitWriteMapping.recurrenceRule(rule)

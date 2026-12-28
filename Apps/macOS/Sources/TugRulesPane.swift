@@ -5,12 +5,10 @@ struct TugRulesPane: View {
     @ObservedObject var navigation: SettingsNavigation
     let onTestTug: () -> Void
 
-    private static let accent = Color(red: 1.0, green: 0.62, blue: 0.10)
-
     var body: some View {
         Form {
             Section {
-                hero.listRowBackground(Self.accent.opacity(0.08))
+                hero.listRowBackground(BrandColors.tugOrange.opacity(0.08))
             }
 
             Section("Timing") {
@@ -31,7 +29,7 @@ struct TugRulesPane: View {
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
-                .settingsHighlight("lead-time", navigation: navigation)
+                .settingsHighlight(.leadTime, navigation: navigation)
             }
 
             Section("Requirements") {
@@ -39,7 +37,7 @@ struct TugRulesPane: View {
                     Toggle(isOn: $settings.takeover.requireConferenceLink) {
                         Label { Text(SettingsText.videoLink) } icon: { SettingsRowIcon(systemImage: "video.fill", color: .purple) }
                     }
-                    .settingsHighlight("video-link", navigation: navigation)
+                    .settingsHighlight(.videoLink, navigation: navigation)
                     if settings.takeover.requireConferenceLink {
                         warning("Meetings without a link won't tug you.")
                     }
@@ -48,7 +46,7 @@ struct TugRulesPane: View {
                     Toggle(isOn: $settings.takeover.requireOtherAttendees) {
                         Label { Text(SettingsText.requireAttendees) } icon: { SettingsRowIcon(systemImage: "person.2.fill", color: .green) }
                     }
-                    .settingsHighlight("require-attendees", navigation: navigation)
+                    .settingsHighlight(.requireAttendees, navigation: navigation)
                     if settings.takeover.requireOtherAttendees {
                         warning("Meetings without other attendees won't tug you.")
                     }
@@ -59,7 +57,7 @@ struct TugRulesPane: View {
                 Button(action: onTestTug) {
                     Label { Text(SettingsText.testTug) } icon: { SettingsRowIcon(systemImage: "play.fill", color: .gray) }
                 }
-                .settingsHighlight("test-takeover", navigation: navigation)
+                .settingsHighlight(.testTakeover, navigation: navigation)
             }
         }
         .formStyle(.grouped)
@@ -67,7 +65,7 @@ struct TugRulesPane: View {
 
     private var hero: some View {
         HStack(spacing: 14) {
-            SettingsRowIcon(systemImage: "bolt.fill", color: Self.accent, size: 40)
+            SettingsRowIcon(systemImage: "bolt.fill", color: BrandColors.tugOrange, size: 40)
             VStack(alignment: .leading, spacing: 2) {
                 Text("Tug").font(.headline)
                 Text(settings.takeover.enabled
@@ -82,7 +80,7 @@ struct TugRulesPane: View {
                 .toggleStyle(.switch)
         }
         .padding(.vertical, 4)
-        .settingsHighlight("enable-tug", navigation: navigation)
+        .settingsHighlight(.enableTug, navigation: navigation)
     }
 
     private func warning(_ text: String) -> some View {
