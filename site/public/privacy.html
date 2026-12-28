@@ -105,8 +105,8 @@
       service</a> only if you choose one and turn it on, and it does not use Apple's Private Cloud Compute. If
       the model or service isn't available, or you leave merging off, TimeTug uses its ordinary rules only and
       sends no calendar data to any AI service.</p>
-    <p>You can always see and undo a merge. Merged entries show how they were merged ("Merged with Apple
-      Intelligence" or "Merged manually") and expand to list each event with its calendar and time. Use
+    <p>You can always see and undo a merge. Merged entries show how they were merged (such as "Merged with
+      Apple Intelligence" or "Merged manually") and expand to list each event with its calendar and time. Use
       <em>Split off</em> to pull one event out, or <em>Unmerge all</em> to undo a merge. TimeTug remembers
       your corrections; <em>Forget learned corrections</em> in Settings › AI (on Windows versions without that page, Settings › Calendars) clears them.</p>
 
@@ -176,8 +176,9 @@
         again. It saves the <strong>two event titles</strong>, which calendars they were on, a note of what
         details each event had (for example "no details" or "has a location and notes"), and your decision.
         It does not save who was invited, descriptions, notes or locations. TimeTug keeps up to 300 of them,
-        for about six months after you last needed them. If the on-device model is on, TimeTug also remembers its same/different answers for a week,
-        stored under an anonymous fingerprint of the pair, with no titles or other event details. You can erase
+        for about six months after you last needed them. If the on-device model or an external AI service is on, TimeTug also remembers its answers for a week,
+        stored under an anonymous fingerprint of the pair, with which AI answered, when, and when the events end,
+        but no titles or other event details. You can erase
         all of this at once with <em>Forget learned corrections</em> in Settings › AI (on Windows versions without that page, Settings › Calendars).</li>
       <li><strong>An agenda for the widgets</strong>, because macOS widgets can't reach the app's data
         themselves. It covers today and the next two days and contains, for each event, an internal ID, the
@@ -192,8 +193,8 @@
       the app's package data (<code>%LocalAppData%\Packages\…TimeTug…\LocalState</code>). They hold the same things
       and are kept for the same time as described above, and they are protected by your Windows account
       permissions and, if you have turned it on, BitLocker or device encryption. The Windows app does not yet
-      have widgets, so there is no widget agenda file. It has no on-device AI model, so it keeps no AI answers
-      either.</p>
+      have widgets, so there is no widget agenda file. It has no on-device AI model, so it keeps AI answers
+      only if you use an external AI service.</p>
 
     <h3>Preferences</h3>
     <p>Your settings, such as how early to alert you, appearance, and which calendars you've switched on or off
@@ -246,7 +247,8 @@
         Microsoft Store, which Microsoft signs, so Windows can check that it has not been changed. It asks
         Windows for two capabilities only: <code>runFullTrust</code>, because it is a desktop app that shows
         always-on-top windows on every display, a notification-area icon and a global shortcut, and
-        <code>internetClient</code>, to reach the calendar providers you connect. It does not ask for access to
+        <code>internetClient</code>, to reach the calendar providers you connect and an external AI service if you
+        turn one on. It does not ask for access to
         your files, documents, pictures, contacts, location, microphone or camera, and it never runs with
         administrator rights.</li>
       <li><strong>Limited access.</strong> TimeTug uses macOS's hardened runtime and is code-signed, which limits
@@ -267,7 +269,9 @@
         Microsoft Store collects on its own is described under Software updates and the Microsoft Store.)</li>
       <li>No advertising and no ad or tracking SDKs.</li>
       <li>We do not sell, rent, or share your calendar data with anyone, for any purpose.</li>
-      <li>Your calendar data is not used to train or improve any AI or machine-learning model.</li>
+      <li>We do not use your calendar data to train or improve any AI or machine-learning model. If you turn on an
+        <a href="#external-ai">external AI service</a>, what it does with the details it receives is governed by
+        your agreement with it.</li>
       <li>TimeTug does not require a TimeTug account to read or show your calendars.</li>
     </ul>
 
@@ -296,7 +300,8 @@
       <li><strong>Windows notifications.</strong> When a full-screen app prevents a takeover, TimeTug can show a
         Windows notification with the meeting's title, time and calendar name and buttons such as Join and Snooze,
         handled on your PC.</li>
-      <li><strong>Without a connected calendar</strong> TimeTug makes no network connections at all.</li>
+      <li><strong>Without a connected calendar</strong> TimeTug makes no network connections, unless you press
+        <em>Test connection</em> for an external AI service.</li>
     </ul>
 
     <h2>Your controls</h2>
@@ -315,8 +320,10 @@
         <a href="https://account.apple.com" target="_blank" rel="noopener">account.apple.com</a>.</li>
       <li><strong>Turn off Apple Intelligence matching</strong> (Mac) anytime in Settings › AI (<em>Find
           duplicates with on-device intelligence</em>); TimeTug falls back to rules-only matching.</li>
-      <li><strong>Remove local data entirely.</strong> Quit TimeTug and disconnect your accounts (which clears
-        the Keychain items), then delete <code>~/Library/Application Support/TimeTug/</code>. Uninstalling the
+      <li><strong>Remove local data entirely.</strong> If you saved an API key for an external AI service, first
+        choose that service in Settings › AI and press <em>Remove</em>; disconnecting accounts does not delete it.
+        Then disconnect your accounts (which clears their Keychain
+        items), quit TimeTug, and delete <code>~/Library/Application Support/TimeTug/</code>. Uninstalling the
         app on its own does not remove those files or Keychain items, so do this first. <strong>On
           Windows</strong>, disconnect your accounts in Settings › Accounts (which removes their Credential Locker
         entries), then uninstall TimeTug from Settings › Apps; Windows removes the app's local folder, including
