@@ -4,7 +4,6 @@ import CalendarApple
 import Combine
 import EventKitSource
 import KeyboardShortcuts
-import Network
 import OSLog
 import SwiftUI
 import TimeTugKit
@@ -88,20 +87,18 @@ final class AppCoordinator {
     private var shownTakeoverID: String?
     /// Behaviour edits sent to the engine and not yet handled, per setting. While a setting has one in flight its
     /// value in the engine's state is older than the one on screen, so it is not mirrored back.
-    private var pendingBehaviourWrites: [String: Int] = [:]
+    private var pendingBehaviourWrites: [BehaviourKey: Int] = [:]
+
     /// States older than this were published before the last settled behaviour edit and never overwrite it.
     private var minimumSettingsRevision: UInt64 = 0
     private var lastPublishedInferenceStatus: InferenceStatus?
     private var stateTask: Task<Void, Never>?
     private var eventTask: Task<Void, Never>?
-    private var networkMonitor: NWPathMonitor?
+    private var networkReturnMonitor: NetworkReturnMonitor?
     private var cancellables = Set<AnyCancellable>()
     private var statusItem: StatusItemController?
-    private let snapshotStore = WidgetSnapshotStore()
-    private var lastWidgetEvents: [TimeTugKit.WidgetEvent]?
-    private var widgetReloadTask: Task<Void, Never>?
+    private let widgetPublisher = WidgetSnapshotPublisher()
     private var settingsSignal: SettingsChangeSignal.Observer?
-    private nonisolated static let widgetLog = Logger(subsystem: "com.timetug.app", category: "widgets")
     private nonisolated static let engineLog = Logger(subsystem: "com.timetug.app", category: "engine")
     private let overlay = OverlayController()
     private let credentials: any CredentialStore = AppCredentials.make()
@@ -308,27 +305,24 @@ final class AppCoordinator {
     }
 
     private func sendBehaviour(_ change: SettingsStore.BehaviourChange) {
-        let key: String
         let apply: EngineCommandQueue.SettingsChange
         switch change {
         case .takeover(let old, let new):
-            key = "takeover"
             apply = { $0.takeover.applyEdit(from: old, to: new) }
         case .inference(let enabled):
-            key = "inference"
             applyInference(enabled)
             apply = { $0.inferenceEnabled = enabled }
         case .systemCalendar(let enabled):
-            key = "systemCalendar"
             apply = { $0.systemCalendarEnabled = enabled }
         }
+        let key = change.key
         pendingBehaviourWrites[key, default: 0] += 1
         commands.sendSettings(apply, lane: .behaviour(key)) { [weak self] in
             self?.behaviourWriteFinished(key)
         }
     }
 
-    private func behaviourWriteFinished(_ key: String) {
+    private func behaviourWriteFinished(_ key: BehaviourKey) {
         pendingBehaviourWrites[key, default: 1] -= 1
         guard pendingBehaviourWrites[key] == 0 else { return }
         let engine = engine
@@ -344,9 +338,9 @@ final class AppCoordinator {
     private func mirrorSettings(_ engineSettings: EngineSettings) {
         var merged = engineSettings
         let shown = settings.behaviour
-        if pendingBehaviourWrites["takeover", default: 0] > 0 { merged.takeover = shown.takeover }
-        if pendingBehaviourWrites["inference", default: 0] > 0 { merged.inferenceEnabled = shown.inferenceEnabled }
-        if pendingBehaviourWrites["systemCalendar", default: 0] > 0 {
+        if pendingBehaviourWrites[.takeover, default: 0] > 0 { merged.takeover = shown.takeover }
+        if pendingBehaviourWrites[.inference, default: 0] > 0 { merged.inferenceEnabled = shown.inferenceEnabled }
+        if pendingBehaviourWrites[.systemCalendar, default: 0] > 0 {
             merged.systemCalendarEnabled = shown.systemCalendarEnabled
         }
         settings.applyEngineSettings(merged)
@@ -364,7 +358,7 @@ final class AppCoordinator {
             mirrorSettings(state.settings)
             // A change of consent from somewhere else (the widget, another window) selects or deselects Apple Local the
             // same way the Settings toggle does; an edit still in flight is left to its own path.
-            if pendingBehaviourWrites["inference", default: 0] == 0 { applyInference(state.settings.inferenceEnabled) }
+            if pendingBehaviourWrites[.inference, default: 0] == 0 { applyInference(state.settings.inferenceEnabled) }
         }
         // Revision 0 is the placeholder before the engine's first publication; it says nothing about this Mac.
         if state.revision > 0, state.inferenceStatus != lastPublishedInferenceStatus {
@@ -397,7 +391,7 @@ final class AppCoordinator {
             // The Mac never withdrew a takeover that is on screen; a withdrawn armed one simply never comes.
             break
         case .widgetSnapshot(let snapshot):
-            publishWidgetSnapshot(snapshot)
+            widgetPublisher.publish(snapshot)
         case .joinRequested(let url):
             SafeJoin.open(url, using: { NSWorkspace.shared.open($0) })
         case .diagnostic:
@@ -406,25 +400,6 @@ final class AppCoordinator {
         @unknown default:
             // An event a later engine version adds: nothing to show until the app learns it.
             break
-        }
-    }
-
-    /// Writes the agenda snapshot for widgets; reloads their timelines only when the events changed.
-    private func publishWidgetSnapshot(_ widgetSnapshot: TimeTugKit.WidgetSnapshot) {
-        do {
-            try snapshotStore.write(widgetSnapshot)
-        } catch {
-            Self.widgetLog.error("widget snapshot not written: \(error.localizedDescription, privacy: .public)")
-            return
-        }
-        if #available(macOS 26.0, *) { ControlCenter.shared.reloadAllControls() }
-        guard widgetSnapshot.events != lastWidgetEvents else { return }
-        lastWidgetEvents = widgetSnapshot.events
-        widgetReloadTask?.cancel()
-        widgetReloadTask = Task { @MainActor in
-            try? await Task.sleep(for: .seconds(2))
-            guard !Task.isCancelled else { return }
-            WidgetCenter.shared.reloadAllTimelines()
         }
     }
 
@@ -493,15 +468,9 @@ final class AppCoordinator {
 
     /// A source poll backs off for up to 15 minutes after a failure, so refresh as soon as the network returns.
     private func observeNetworkReturn() {
-        let monitor = NWPathMonitor()
-        let wasSatisfied = PathState()
-        monitor.pathUpdateHandler = { [weak self] path in
-            let satisfied = path.status == .satisfied
-            guard wasSatisfied.update(to: satisfied), satisfied else { return }
-            Task { @MainActor in self?.reportSystemEvent(.networkReturned) }
+        networkReturnMonitor = NetworkReturnMonitor { [weak self] in
+            self?.reportSystemEvent(.networkReturned)
         }
-        monitor.start(queue: DispatchQueue(label: "com.timetug.network-path"))
-        networkMonitor = monitor
     }
 
     func openSettings(pane: SettingsPane? = nil) {
@@ -509,19 +478,5 @@ final class AppCoordinator {
         // Opening Settings looks at the model again, so a Mac whose Apple Intelligence was just turned on shows it.
         recheckLocalModel()
         settingsWindow.show(on: statusItem?.clickedScreen)
-    }
-}
-
-/// Last reported network reachability; the path handler runs on one serial queue, the lock keeps it Sendable.
-private final class PathState: @unchecked Sendable {
-    private let lock = NSLock()
-    private var satisfied = true
-
-    /// Stores `new` and returns whether it differs from the previous value.
-    func update(to new: Bool) -> Bool {
-        lock.lock()
-        defer { lock.unlock() }
-        defer { satisfied = new }
-        return satisfied != new
     }
 }

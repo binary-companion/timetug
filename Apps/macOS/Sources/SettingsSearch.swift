@@ -26,6 +26,32 @@ enum SettingsText {
     static let popupShortcut = "Show today's meetings"
 }
 
+/// Search and highlight anchors for settings controls and rows. One list, so a view's highlight and its search entry
+/// cannot drift apart.
+enum SettingsAnchor: String {
+    case accounts
+    case diagnostics
+    case softwareUpdate = "software-update"
+    case automaticUpdates = "automatic-updates"
+    case betaUpdates = "beta-updates"
+    case enableTug = "enable-tug"
+    case leadTime = "lead-time"
+    case videoLink = "video-link"
+    case requireAttendees = "require-attendees"
+    case testTakeover = "test-takeover"
+    case skipAllDay = "skip-all-day"
+    case dedupInference = "dedup-inference"
+    case appearance
+    case popupCardStyle = "popup-card-style"
+    case menuBarText = "menu-bar-text"
+    case launchAtLogin = "launch-at-login"
+    case popupShortcut = "popup-shortcut"
+
+    /// The Software Update entries; builds without an in-app updater do not offer them.
+    static let updateIDs: Set<String> = Set(
+        [SettingsAnchor.softwareUpdate, .automaticUpdates, .betaUpdates].map(\.rawValue))
+}
+
 struct SettingsSearchItem: Hashable, Identifiable {
     let id: String
     let title: String
@@ -37,47 +63,44 @@ enum SettingsSearch {
     static let calendarIDPrefix = "calendar:"
 
     static let catalog: [SettingsSearchItem] = [
-        .init(id: "accounts", title: SettingsText.accounts,
+        .init(id: SettingsAnchor.accounts.rawValue, title: SettingsText.accounts,
               keywords: ["google", "microsoft", "outlook", "office 365", "exchange", "account", "accounts", "sign in", "add account", "remove account", "apple calendar", "eventkit", "icloud", "caldav", "fastmail", "nextcloud", "ical", "ics", "webcal", "feed", "subscription", "meetup", "connect"], pane: .accounts),
-        .init(id: "diagnostics", title: SettingsText.diagnostics,
+        .init(id: SettingsAnchor.diagnostics.rawValue, title: SettingsText.diagnostics,
               keywords: ["log", "logs", "support", "debug", "copy diagnostics", "troubleshoot", "problem", "report"], pane: .accounts),
-        .init(id: "software-update", title: SettingsText.checkForUpdates,
+        .init(id: SettingsAnchor.softwareUpdate.rawValue, title: SettingsText.checkForUpdates,
               keywords: ["update", "updates", "upgrade", "version", "software update", "sparkle"], pane: .general),
-        .init(id: "automatic-updates", title: SettingsText.automaticUpdates,
+        .init(id: SettingsAnchor.automaticUpdates.rawValue, title: SettingsText.automaticUpdates,
               keywords: ["update", "updates", "automatic", "download", "install", "software update"], pane: .general),
-        .init(id: "beta-updates", title: SettingsText.betaUpdates,
+        .init(id: SettingsAnchor.betaUpdates.rawValue, title: SettingsText.betaUpdates,
               keywords: ["update", "updates", "beta", "prerelease", "pre-release", "preview", "early access", "software update"], pane: .general),
-        .init(id: "enable-tug", title: SettingsText.enableTug,
+        .init(id: SettingsAnchor.enableTug.rawValue, title: SettingsText.enableTug,
               keywords: ["disable", "pause", "off", "mute", "stop", "do not disturb", "focus", "takeover", "take over", "tug"], pane: .tugRules),
-        .init(id: "lead-time", title: SettingsText.leadTime,
+        .init(id: SettingsAnchor.leadTime.rawValue, title: SettingsText.leadTime,
               keywords: ["tug", "takeover", "take over", "before", "start", "minutes", "at start", "warning"], pane: .tugRules),
-        .init(id: "video-link", title: SettingsText.videoLink,
+        .init(id: SettingsAnchor.videoLink.rawValue, title: SettingsText.videoLink,
               keywords: ["tug", "takeover", "take over", "zoom", "meet", "teams", "conference", "only events", "only events with a video link", "video link required"], pane: .tugRules),
-        .init(id: "require-attendees", title: SettingsText.requireAttendees,
+        .init(id: SettingsAnchor.requireAttendees.rawValue, title: SettingsText.requireAttendees,
               keywords: ["tug", "takeover", "take over", "solo", "alone", "attendees", "guests", "skip", "only events"], pane: .tugRules),
-        .init(id: "test-takeover", title: SettingsText.testTug,
+        .init(id: SettingsAnchor.testTakeover.rawValue, title: SettingsText.testTug,
               keywords: ["tug", "takeover", "take over", "preview", "overlay", "try"], pane: .tugRules),
-        .init(id: "skip-all-day", title: SettingsText.skipAllDay,
+        .init(id: SettingsAnchor.skipAllDay.rawValue, title: SettingsText.skipAllDay,
               keywords: ["list", "hide", "all day", "takeover", "take over", "tug"], pane: .calendars),
-        .init(id: "dedup-inference", title: SettingsText.dedupInference,
+        .init(id: SettingsAnchor.dedupInference.rawValue, title: SettingsText.dedupInference,
               keywords: ["duplicate", "duplicates", "merge", "merged", "same meeting", "ai", "apple intelligence", "on-device", "beta", "inference", "openai", "anthropic", "jev", "typesafe", "api key"], pane: .ai),
-        .init(id: "appearance", title: SettingsText.appearance,
+        .init(id: SettingsAnchor.appearance.rawValue, title: SettingsText.appearance,
               keywords: ["theme", "light", "dark", "auto", "automatic", "mode", "dark mode", "color scheme"], pane: .appearance),
-        .init(id: "popup-card-style", title: SettingsText.popupCards,
+        .init(id: SettingsAnchor.popupCardStyle.rawValue, title: SettingsText.popupCards,
               keywords: ["glass", "frosted", "translucent", "solid", "bubbles", "cards", "style", "popup"], pane: .appearance),
-        .init(id: "menu-bar-text", title: SettingsText.menuBarText,
+        .init(id: SettingsAnchor.menuBarText.rawValue, title: SettingsText.menuBarText,
               keywords: ["menu bar", "text", "next meeting", "countdown", "title", "next to the icon"], pane: .appearance),
-        .init(id: "launch-at-login", title: SettingsText.launchAtLogin,
+        .init(id: SettingsAnchor.launchAtLogin.rawValue, title: SettingsText.launchAtLogin,
               keywords: ["startup", "open at login", "boot"], pane: .general),
-        .init(id: "popup-shortcut", title: SettingsText.popupShortcut,
+        .init(id: SettingsAnchor.popupShortcut.rawValue, title: SettingsText.popupShortcut,
               keywords: ["hotkey", "shortcut", "keyboard", "global", "popup", "open", "toggle"], pane: .general),
     ]
 
-    /// The three Software Update entries; builds without an in-app updater do not offer them.
-    static let updateIDs: Set<String> = ["software-update", "automatic-updates", "beta-updates"]
-
     static func entries(includingUpdates: Bool) -> [SettingsSearchItem] {
-        includingUpdates ? catalog : catalog.filter { !updateIDs.contains($0.id) }
+        includingUpdates ? catalog : catalog.filter { !SettingsAnchor.updateIDs.contains($0.id) }
     }
 
     static func results(for query: String, calendars: [CalendarInfo]) -> [SettingsSearchItem] {

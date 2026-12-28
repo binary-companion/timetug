@@ -17,7 +17,7 @@ struct TodayView: View {
     @Environment(\.widgetFamily) private var family
 
     var body: some View {
-        if let snapshot = entry.snapshot, !snapshot.isStale(now: entry.date) {
+        if let snapshot = entry.freshSnapshot {
             content(WidgetTimeline.today(snapshot: snapshot, now: entry.date, calendar: .current))
         } else {
             OpenAppPlaceholder()
@@ -49,7 +49,7 @@ struct TodayView: View {
     private func rowView(_ row: WidgetTimeline.TodayRow) -> some View {
         let event = row.event
         let label = HStack(spacing: 8) {
-            Capsule().fill(Color(hex: event.colorHex)).frame(width: 3, height: 26)
+            Capsule().fill(Color.hex(event.colorHex)).frame(width: 3, height: 26)
             VStack(alignment: .leading, spacing: 0) {
                 Text(event.title).font(.callout.weight(row.state == .current ? .semibold : .regular)).lineLimit(1)
                 if event.isAllDay {
@@ -60,11 +60,11 @@ struct TodayView: View {
                 }
             }
             Spacer(minLength: 0)
-            if row.state == .current { Circle().fill(Color(hex: event.colorHex)).frame(width: 7, height: 7) }
+            if row.state == .current { Circle().fill(Color.hex(event.colorHex)).frame(width: 7, height: 7) }
         }
         .opacity(row.state == .past ? 0.45 : 1)
         return Group {
-            if let url = event.joinURL, JoinURLPolicy.isAllowed(url), row.state != .past { Link(destination: url) { label } } else { label }
+            if let url = event.allowedJoinURL, row.state != .past { Link(destination: url) { label } } else { label }
         }
     }
 }

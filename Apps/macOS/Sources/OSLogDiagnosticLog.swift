@@ -1,5 +1,4 @@
 import TimeTugKit
-import Foundation
 import os
 
 /// How one `DiagnosticEvent` is written to the system log: a public part and a private part, so each can be
@@ -30,11 +29,6 @@ struct OSLogRendering: Equatable {
 
 /// Writes diagnostic events to the unified system log under subsystem `com.timetug.app`, category = the event's category.
 final class OSLogDiagnosticLog: DiagnosticLog, @unchecked Sendable {
-    static let subsystem = "com.timetug.app"
-
-    private let lock = NSLock()
-    private var loggers: [String: Logger] = [:]
-
     static func osLogType(for level: DiagnosticLevel) -> OSLogType {
         switch level {
         case .debug: .debug
@@ -45,18 +39,9 @@ final class OSLogDiagnosticLog: DiagnosticLog, @unchecked Sendable {
         }
     }
 
-    private func logger(for category: String) -> Logger {
-        lock.withLock {
-            if let existing = loggers[category] { return existing }
-            let created = Logger(subsystem: Self.subsystem, category: category)
-            loggers[category] = created
-            return created
-        }
-    }
-
     func record(_ event: DiagnosticEvent) {
         let rendering = OSLogRendering(event: event)
-        let logger = logger(for: event.category)
+        let logger = OSLogLoggerCache.app.logger(for: event.category)
         let type = Self.osLogType(for: event.level)
         if rendering.privateText.isEmpty {
             logger.log(level: type, "\(rendering.publicText, privacy: .public)")

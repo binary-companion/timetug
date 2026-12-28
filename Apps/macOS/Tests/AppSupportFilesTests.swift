@@ -2,13 +2,6 @@ import XCTest
 @testable import TimeTug
 
 final class AppSupportFilesTests: XCTestCase {
-    private func tempDirectory() throws -> URL {
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("AppSupportFilesTests-\(UUID().uuidString)", isDirectory: true)
-        try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
-        addTeardownBlock { try? FileManager.default.removeItem(at: url) }
-        return url
-    }
-
     private func write(_ text: String, _ name: String, in dir: URL) throws {
         try text.write(to: dir.appendingPathComponent(name), atomically: true, encoding: .utf8)
     }
@@ -29,7 +22,7 @@ final class AppSupportFilesTests: XCTestCase {
     }
 
     func testMigrationCopiesKnownFilesAndLeavesLegacyInPlace() throws {
-        let legacy = try tempDirectory(), destination = try tempDirectory().appendingPathComponent("TimeTug")
+        let legacy = try makeTemporaryDirectory("AppSupportFilesTests"), destination = try makeTemporaryDirectory("AppSupportFilesTests").appendingPathComponent("TimeTug")
         try write("A", "accounts.json", in: legacy)
         try write("L", "takeover-ledger.json", in: legacy)
         try write("X", "unrelated.txt", in: legacy)
@@ -42,7 +35,7 @@ final class AppSupportFilesTests: XCTestCase {
     }
 
     func testMigrationNeverOverwritesAnExistingGroupFile() throws {
-        let legacy = try tempDirectory(), destination = try tempDirectory()
+        let legacy = try makeTemporaryDirectory("AppSupportFilesTests"), destination = try makeTemporaryDirectory("AppSupportFilesTests")
         try write("old", "accounts.json", in: legacy)
         try write("new", "accounts.json", in: destination)
         XCTAssertEqual(AppSupportFiles.migrateLegacyFiles(from: legacy, to: destination), [])
@@ -50,14 +43,14 @@ final class AppSupportFilesTests: XCTestCase {
     }
 
     func testMigrationIsANoOpWithoutLegacyFilesOrWhenFoldersAreTheSame() throws {
-        let legacy = try tempDirectory(), destination = try tempDirectory()
+        let legacy = try makeTemporaryDirectory("AppSupportFilesTests"), destination = try makeTemporaryDirectory("AppSupportFilesTests")
         XCTAssertEqual(AppSupportFiles.migrateLegacyFiles(from: legacy, to: destination), [])
         try write("A", "accounts.json", in: legacy)
         XCTAssertEqual(AppSupportFiles.migrateLegacyFiles(from: legacy, to: legacy), [])
     }
 
     func testMigrationCopiesOnlyWhatIsMissingOnASecondRun() throws {
-        let legacy = try tempDirectory(), destination = try tempDirectory()
+        let legacy = try makeTemporaryDirectory("AppSupportFilesTests"), destination = try makeTemporaryDirectory("AppSupportFilesTests")
         try write("A", "accounts.json", in: legacy)
         XCTAssertEqual(AppSupportFiles.migrateLegacyFiles(from: legacy, to: destination), ["accounts.json"])
         try write("S", "sync-state.json", in: legacy)

@@ -3,11 +3,10 @@ import XCTest
 
 final class ThirdPartyNoticesTests: XCTestCase {
     private func makeResources(files: [String: String]) throws -> URL {
-        let resources = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let resources = try makeTemporaryDirectory()
         let licenses = resources.appendingPathComponent("Licenses")
         try FileManager.default.createDirectory(at: licenses, withIntermediateDirectories: true)
         for (name, text) in files { try text.write(to: licenses.appendingPathComponent(name), atomically: true, encoding: .utf8) }
-        addTeardownBlock { try? FileManager.default.removeItem(at: resources) }
         return resources
     }
 

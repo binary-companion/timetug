@@ -18,8 +18,7 @@ struct AIPane: View {
                     .padding(.horizontal, 4).padding(.bottom, 6)
                 duplicatesControl
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 10))
-                    .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color(nsColor: .separatorColor)))
+                    .settingsCard()
             }
             .padding(16)
         }
@@ -47,7 +46,7 @@ struct AIPane: View {
             }
         }
         .padding(.horizontal, 12).padding(.vertical, 8)
-        .settingsHighlight("dedup-inference", navigation: navigation)
+        .settingsHighlight(.dedupInference, navigation: navigation)
     }
 
     @ViewBuilder

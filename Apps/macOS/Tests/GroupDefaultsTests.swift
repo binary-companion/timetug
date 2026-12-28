@@ -3,10 +3,7 @@ import XCTest
 
 final class GroupDefaultsTests: XCTestCase {
     private func freshDefaults() -> UserDefaults {
-        let name = "GroupDefaultsTests-\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: name)!
-        addTeardownBlock { defaults.removePersistentDomain(forName: name) }
-        return defaults
+        makeTemporaryDefaults("GroupDefaultsTests").defaults
     }
 
     func testCopiesKnownKeysThatAreMissingFromTheGroup() {

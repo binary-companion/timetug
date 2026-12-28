@@ -90,7 +90,7 @@ struct GeneralPane: View {
                         SettingsRowIcon(systemImage: "power", color: .gray)
                     }
                 }
-                .settingsHighlight("launch-at-login", navigation: navigation)
+                .settingsHighlight(.launchAtLogin, navigation: navigation)
                 .onChange(of: launchAtLogin) { _, enabled in
                     if isReverting {
                         isReverting = false
@@ -121,7 +121,7 @@ struct GeneralPane: View {
                         SettingsRowIcon(systemImage: "keyboard", color: .orange)
                         KeyboardShortcuts.Recorder(SettingsText.popupShortcut, name: .togglePopup)
                     }
-                    .settingsHighlight("popup-shortcut", navigation: navigation)
+                    .settingsHighlight(.popupShortcut, navigation: navigation)
                     Text("Press a shortcut to show or hide the popup from anywhere. Click ✕ to clear it.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)

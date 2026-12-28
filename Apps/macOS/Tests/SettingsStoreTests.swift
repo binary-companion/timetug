@@ -5,10 +5,7 @@ import XCTest
 @MainActor
 final class SettingsStoreTests: XCTestCase {
     private func freshDefaults() -> UserDefaults {
-        let name = "TimeTugTests-\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: name)!
-        addTeardownBlock { defaults.removePersistentDomain(forName: name) }
-        return defaults
+        makeTemporaryDefaults("TimeTugTests").defaults
     }
 
     func testDefaultsWhenEmpty() {
@@ -169,9 +166,8 @@ final class SettingsStoreTests: XCTestCase {
     }
 
     func testReloadFromSharedDoesNotWriteBackToSharedSuite() {
-        let name = "TimeTugTests-\(UUID().uuidString)"
+        let name = makeTemporarySuiteName("TimeTugTests")
         let defaults = RecordingDefaults(suiteName: name)!
-        addTeardownBlock { defaults.removePersistentDomain(forName: name) }
         let store = SettingsStore(defaults: defaults)
         store.shared.set(false, for: .enableTug)
         store.shared.set(false, for: .skipAllDay)

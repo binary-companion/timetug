@@ -1,4 +1,3 @@
-import Foundation
 import os
 import TimeTugKit
 
@@ -11,8 +10,6 @@ import TimeTugKit
 /// connector's structured event (with its per-field privacy flags) to the app's diagnostics log, which writes the
 /// system log with the same privacy split and keeps the "Copy Diagnostics" report.
 final class OSLogEngineDiagnostics: DiagnosticSink, @unchecked Sendable {
-    private let lock = NSLock()
-    private var loggers: [String: Logger] = [:]
     private let events: any DiagnosticLog
 
     init(events: any DiagnosticLog = NullDiagnosticLog()) {
@@ -29,20 +26,11 @@ final class OSLogEngineDiagnostics: DiagnosticSink, @unchecked Sendable {
     }
 
     func log(diagnostic: EngineDiagnostic) {
-        logger(for: diagnostic.category)
+        OSLogLoggerCache.app.logger(for: diagnostic.category)
             .log(level: Self.osLogType(for: diagnostic.level), "\(diagnostic.message, privacy: .public)")
     }
 
     func record(event: DiagnosticEvent) {
         events.record(event)
-    }
-
-    private func logger(for category: String) -> Logger {
-        lock.withLock {
-            if let existing = loggers[category] { return existing }
-            let created = Logger(subsystem: OSLogDiagnosticLog.subsystem, category: category)
-            loggers[category] = created
-            return created
-        }
     }
 }

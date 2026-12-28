@@ -91,17 +91,8 @@ final class SystemEventRelayTests: XCTestCase {
         let commands = EngineCommandQueue(
             deliver: { await engine.send($0) }, deliverSettings: { await engine.applySettings($0) })
         var done = false
-        commands.sendSettings({ $0.takeover.leadTime = 120 }, lane: .behaviour("takeover")) { done = true }
+        commands.sendSettings({ $0.takeover.leadTime = 120 }, lane: .behaviour(.takeover)) { done = true }
         try await waitUntil { done }
         XCTAssertEqual(engine.calls, ["applySettings leadTime=120.0"])
     }
-}
-
-/// A value several threads read and write.
-final class Locked<Value>: @unchecked Sendable {
-    private let lock = NSLock()
-    private var value: Value
-    init(_ value: Value) { self.value = value }
-    func get() -> Value { lock.withLock { value } }
-    func update(_ change: (inout Value) -> Void) { lock.withLock { change(&value) } }
 }

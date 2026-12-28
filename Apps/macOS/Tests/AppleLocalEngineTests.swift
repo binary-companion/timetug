@@ -198,24 +198,6 @@ final class AppleLocalEngineTests: XCTestCase {
         return PairRun(engine: engine, runtime: runtime, directory: directory)
     }
 
-    /// One host per account: the engine keys iCal accounts by host.
-    private final class LinkBox: @unchecked Sendable {
-        private let lock = NSLock()
-        private var n = 0
-        func next() -> String { lock.withLock { n += 1; return "https://feed\(n).example.com/\(n).ics" } }
-    }
-
-    private func eventually(_ timeout: TimeInterval = 20, _ condition: @Sendable () -> Bool) async -> Bool {
-        let deadline = Date().addingTimeInterval(timeout)
-        while Date() < deadline {
-            if condition() { return true }
-            try? await Task.sleep(nanoseconds: 10_000_000)
-        }
-        return condition()
-    }
-
-    private func settle() async { try? await Task.sleep(nanoseconds: 600_000_000) }
-
     // MARK: - The engine asks the registered provider, and only when it is selected and available
 
     func testTheEngineAsksTheSelectedAvailableProviderForTheAmbiguousPair() async throws {

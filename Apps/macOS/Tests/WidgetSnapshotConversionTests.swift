@@ -57,9 +57,7 @@ final class WidgetSnapshotConversionTests: XCTestCase {
     }
 
     func testStoreWritesAnEngineSnapshotInTheFileFormat() throws {
-        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        addTeardownBlock { try? FileManager.default.removeItem(at: dir) }
+        let dir = try makeTemporaryDirectory()
         let store = WidgetSnapshotStore(directory: dir)
         try store.write(engineSnapshot())
         let data = try Data(contentsOf: dir.appendingPathComponent("agenda-snapshot.json"))

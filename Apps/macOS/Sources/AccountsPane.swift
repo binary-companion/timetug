@@ -21,8 +21,8 @@ struct AccountsPane: View {
                     .font(.callout).foregroundStyle(.secondary)
                 AppleCalendarRow(
                     model: listModel,
-                    setEnabled: { enabled in Task { await accounts.setEventKitEnabled(enabled) } },
-                    openSystemSettings: Self.openCalendarPrivacySettings)
+                    setEnabled: accounts.setEventKitEnabled,
+                    openSystemSettings: SystemSettingsLinks.openCalendarPrivacy)
                 AccountsListBox(
                     model: listModel, selection: $accounts.selection,
                     signInAgain: { accounts.beginReauthorize(connectionID: $0) },
@@ -38,7 +38,7 @@ struct AccountsPane: View {
             }
             .padding(16)
         }
-        .settingsHighlight("accounts", navigation: navigation)
+        .settingsHighlight(.accounts, navigation: navigation)
         .modifier(CredentialSheetPresenter(prompter: accounts.credentialPrompter))
         .onChange(of: accounts.accounts) { old, new in
             if let message = AccountsListModel.announcement(from: old, to: new) { AccessibilityAnnouncer.post(message) }
@@ -94,7 +94,7 @@ struct AccountsPane: View {
                 .font(.footnote).foregroundStyle(.secondary)
         }
         .padding(.top, 8)
-        .settingsHighlight("diagnostics", navigation: navigation)
+        .settingsHighlight(.diagnostics, navigation: navigation)
     }
 
     private var configurationWarning: some View {
@@ -113,12 +113,6 @@ struct AccountsPane: View {
             ProgressView().controlSize(.small)
             Text(accounts.waitingText).font(.callout)
             Button("Cancel") { accounts.cancelAuthorization() }.buttonStyle(.link)
-        }
-    }
-
-    private static func openCalendarPrivacySettings() {
-        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Calendars") {
-            NSWorkspace.shared.open(url)
         }
     }
 }

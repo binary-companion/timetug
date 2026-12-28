@@ -17,7 +17,7 @@ struct NextUpView: View {
     @Environment(\.widgetFamily) private var family
 
     var body: some View {
-        if let snapshot = entry.snapshot, !snapshot.isStale(now: entry.date) {
+        if let snapshot = entry.freshSnapshot {
             content(WidgetTimeline.nextUp(snapshot: snapshot, now: entry.date, upcomingLimit: 4))
         } else {
             OpenAppPlaceholder()
@@ -40,7 +40,7 @@ struct NextUpView: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .widgetURL(hero.joinURL.flatMap { JoinURLPolicy.isAllowed($0) ? $0 : nil })
+            .widgetURL(hero.allowedJoinURL)
         } else {
             VStack(spacing: 6) {
                 Image(systemName: "checkmark.circle").font(.title2)
@@ -60,7 +60,7 @@ struct NextUpView: View {
 
     private func heroView(_ event: WidgetEvent, isCurrent: Bool, now: Date) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(isCurrent ? "NOW" : "NEXT UP").font(.caption2.weight(.semibold)).foregroundStyle(Color(hex: event.colorHex))
+            Text(isCurrent ? "NOW" : "NEXT UP").font(.caption2.weight(.semibold)).foregroundStyle(Color.hex(event.colorHex))
             Text(event.title).font(.headline).lineLimit(3)
             Spacer(minLength: 0)
             if isCurrent {
@@ -69,7 +69,7 @@ struct NextUpView: View {
                 Text(event.start, style: .relative).font(.title3.monospacedDigit())
                 startText(event, now: now).font(.caption).foregroundStyle(.secondary)
             }
-            if let url = event.joinURL, JoinURLPolicy.isAllowed(url) {
+            if event.allowedJoinURL != nil {
                 Label("Join", systemImage: "video.fill").font(.caption2).foregroundStyle(.secondary)
             }
         }
@@ -78,14 +78,14 @@ struct NextUpView: View {
 
     private func row(_ event: WidgetEvent, now: Date) -> some View {
         let label = HStack(spacing: 6) {
-            Capsule().fill(Color(hex: event.colorHex)).frame(width: 3, height: 22)
+            Capsule().fill(Color.hex(event.colorHex)).frame(width: 3, height: 22)
             VStack(alignment: .leading, spacing: 0) {
                 Text(event.title).font(.caption.weight(.medium)).lineLimit(1)
                 startText(event, now: now).font(.caption2).foregroundStyle(.secondary)
             }
         }
         return Group {
-            if let url = event.joinURL, JoinURLPolicy.isAllowed(url) { Link(destination: url) { label } } else { label }
+            if let url = event.allowedJoinURL { Link(destination: url) { label } } else { label }
         }
     }
 }

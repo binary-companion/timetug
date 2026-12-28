@@ -3,7 +3,7 @@ import XCTest
 @testable import TimeTug
 
 /// The kinds a Mac build with a Google client but no Microsoft client offers, in the engine's order: Apple Calendar is
-/// a system kind (a switch, never an account), Microsoft is unconfigured, "Other CalDAV" sits before the iCal link.
+/// a system kind (a switch, never an account) and Microsoft is unconfigured. The `+` menu order is `AccountsListModel`'s job.
 private let engineKinds: [AccountKindInfo] = [
     AccountKindInfo(id: "eventkit", displayName: "Apple Calendar", authorization: .system, isConfigured: true),
     AccountKindInfo(id: "caldav", displayName: "Other CalDAV", authorization: .password, isConfigured: true),
@@ -20,9 +20,7 @@ final class AccountsControllerTests: XCTestCase {
     private var sent: [EngineCommand] = []
 
     override func setUp() async throws {
-        let suite = "AccountsControllerTests.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suite)!
-        addTeardownBlock { defaults.removePersistentDomain(forName: suite) }
+        let (defaults, _) = makeTemporaryDefaults("AccountsControllerTests")
         settings = SettingsStore(defaults: defaults)
         sent = []
     }
@@ -58,8 +56,10 @@ final class AccountsControllerTests: XCTestCase {
         XCTAssertEqual(controller.waitingText, "Waiting for your browser…")
     }
 
-    func testOtherCalDAVIsOfferedLast() {
-        XCTAssertEqual(makeController().availableKinds.map(\.id), ["google", "icalsub", "caldav"])
+    func testTheOfferedKindsReachTheListModel() {
+        let model = makeController().listModel(statuses: [:], notices: [:], eventKitEnabled: true)
+        XCTAssertEqual(model.menuEntries.filter { !$0.isPlaceholder }.map(\.id),
+                       ["microsoft", "google", "icalsub", "caldav"])
     }
 
     func testAppleCalendarIsASwitchNotAnAccountKind() {
@@ -91,17 +91,15 @@ final class AccountsControllerTests: XCTestCase {
         XCTAssertEqual(makeController().statusKey(for: account), "caldav-p1")
     }
 
-    func testActionsAreSentToTheEngine() async {
+    func testActionsAreSentToTheEngine() {
         let controller = makeController()
         controller.beginAddAccount(kindID: "google")
         controller.beginReauthorize(connectionID: "1")
         controller.cancelAuthorization()
-        await controller.removeAccount(connectionID: "1")
         XCTAssertEqual(sentDescriptions, [
             String(describing: EngineCommand.addAccount(kindId: "google")),
             String(describing: EngineCommand.reauthorizeAccount(connectionId: "1")),
             String(describing: EngineCommand.cancelAuthorization),
-            String(describing: EngineCommand.removeAccount(connectionId: "1")),
         ])
     }
 
@@ -114,9 +112,9 @@ final class AccountsControllerTests: XCTestCase {
         XCTAssertTrue(sent.isEmpty)
     }
 
-    func testTheAppleCalendarSwitchIsABehaviourSetting() async {
+    func testTheAppleCalendarSwitchIsABehaviourSetting() {
         let controller = makeController()
-        await controller.setEventKitEnabled(false)
+        controller.setEventKitEnabled(false)
         XCTAssertFalse(settings.eventKitEnabled)
         XCTAssertFalse(settings.storage.load().systemCalendarEnabled)
     }
