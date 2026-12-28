@@ -73,7 +73,7 @@ chmod +x "$T3/remote.git/hooks/pre-receive"
 output="$(scripts/release/publish-appcast.sh "$T3/remote.git" -- \
   --title "Test" --version "200" --short "1.0" --url "https://e/1.zip" \
   --length 1 --signature S --min-system 14.0 2>&1)" || true
-echo "$output" | grep -q "push rejected (attempt 1)" || fail "expected 'push rejected (attempt 1)' in output: $output"
+grep -q "push rejected (attempt 1)" <<<"$output" || fail "expected 'push rejected (attempt 1)' in output: $output"
 # Verify the item was added
 git clone -q --branch gh-pages "$T3/remote.git" "$T3/check"
 grep -q "https://e/1.zip" "$T3/check/appcast.xml" || fail "expected item URL in appcast.xml"

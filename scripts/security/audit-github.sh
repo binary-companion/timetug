@@ -95,11 +95,11 @@ print(d['target'], d['enforcement'], ','.join(sorted(rules)), '|'.join(inc))")
     enforcement=$(printf '%s' "$summary" | cut -d' ' -f2)
     rules=$(printf '%s' "$summary" | cut -d' ' -f3)
     [ "$enforcement" = "active" ] || continue
-    if [ "$target" = "branch" ] && printf '%s' "$rules" | grep -q "pull_request" \
-       && printf '%s' "$rules" | grep -q "deletion" && printf '%s' "$rules" | grep -q "non_fast_forward"; then
+    if [ "$target" = "branch" ] && [[ "$rules" == *pull_request* ]] \
+       && [[ "$rules" == *deletion* ]] && [[ "$rules" == *non_fast_forward* ]]; then
       have_branch=1
     fi
-    if [ "$target" = "tag" ] && printf '%s' "$rules" | grep -q "update" && printf '%s' "$rules" | grep -q "deletion"; then
+    if [ "$target" = "tag" ] && [[ "$rules" == *update* ]] && [[ "$rules" == *deletion* ]]; then
       have_tag=1
     fi
   done

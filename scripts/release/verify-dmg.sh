@@ -41,9 +41,7 @@ echo "Verifying $dmg"
 hdiutil attach "$dmg" -nobrowse -readonly -noverify -mountpoint "$mnt" >/dev/null
 attached=1
 
-# shellcheck disable=SC2329  # invoked indirectly through check
 is_applications_link() { [ -L "$mnt/Applications" ] && [ "$(readlink "$mnt/Applications")" = "/Applications" ]; }
-# shellcheck disable=SC2329
 has_background() { compgen -G "$mnt/.background.*" >/dev/null || compgen -G "$mnt/.background/*" >/dev/null; }
 
 check "TimeTug.app/Contents/MacOS/TimeTug is executable" test -x "$mnt/TimeTug.app/Contents/MacOS/TimeTug"
@@ -51,20 +49,17 @@ for notice in TimeTugEngine-THIRD-PARTY-NOTICES.md TimeTugEngine-LICENSE Keyboar
   check "licence notice $notice is in the app" test -s "$mnt/TimeTug.app/Contents/Resources/Licenses/$notice"
 done
 check "TimeTugWidgets.appex is embedded" test -d "$mnt/TimeTug.app/Contents/PlugIns/TimeTugWidgets.appex"
-# shellcheck disable=SC2329
-is_sandboxed() { codesign -d --entitlements - "$mnt/TimeTug.app" 2>/dev/null | grep -q "com.apple.security.app-sandbox"; }
-# shellcheck disable=SC2329
+entitlements="$(codesign -d --entitlements - "$mnt/TimeTug.app" 2>/dev/null)" || entitlements=""
 has_literal_sparkle_ids() {
-  local ents; ents="$(codesign -d --entitlements - "$mnt/TimeTug.app" 2>/dev/null)"
-  grep -q "com.timetug.app-spks" <<<"$ents" && grep -q "com.timetug.app-spki" <<<"$ents" && ! grep -q '\$(' <<<"$ents"
+  grep -q "com.timetug.app-spks" <<<"$entitlements" && grep -q "com.timetug.app-spki" <<<"$entitlements" \
+    && ! grep -q '\$(' <<<"$entitlements"
 }
-check "TimeTug.app is sandboxed" is_sandboxed
+check "TimeTug.app is sandboxed" grep -q "com.apple.security.app-sandbox" <<<"$entitlements"
 check "Sparkle mach-lookup ids are literal" has_literal_sparkle_ids
-# shellcheck disable=SC2329
 profile_matches_entitlements() { # a bundled profile and the keychain entitlement go together; neither is required
   local has_profile=0 has_entitlement=0
   [ -f "$mnt/TimeTug.app/Contents/embedded.provisionprofile" ] && has_profile=1
-  codesign -d --entitlements - "$mnt/TimeTug.app" 2>/dev/null | grep -q "keychain-access-groups" && has_entitlement=1
+  grep -q "keychain-access-groups" <<<"$entitlements" && has_entitlement=1
   [ "$has_profile" = "$has_entitlement" ]
 }
 check "provisioning profile and keychain-access-groups entitlement come together" profile_matches_entitlements
@@ -75,7 +70,6 @@ check ".VolumeIcon.icns exists" test -f "$mnt/.VolumeIcon.icns"
 
 if [ -f "$mnt/.DS_Store" ]; then
   echo "  Finder layout (.DS_Store):"
-  # shellcheck disable=SC2329
   layout_ok() {
     "$venv/bin/python" - "$mnt/.DS_Store" "$DMG_DIR/settings.py" <<'PY'
 import re, sys

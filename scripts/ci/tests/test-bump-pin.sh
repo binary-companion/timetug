@@ -120,11 +120,11 @@ out="$("$S" timetug-shared 1.2.3 "$M")"
 R="$T/refused"
 make_fixture "$R"
 before="$(snapshot "$R")"
-for args in "calendar-connectors 1.0.1" "--at-least calendar-connectors 1.0.1"; do
-  rc=0; out="$("$S" $args "$R" 2>&1)" || rc=$?
-  [ "$rc" = 2 ] || fail "$args should exit 2 (got $rc)"
-  case "$out" in *"phase 6"*) ;; *) fail "$args did not name phase 6: $out" ;; esac
-  case "$out" in *timetug-shared*) ;; *) fail "$args did not point at timetug-shared: $out" ;; esac
+for flag in "" --at-least; do
+  rc=0; out="$("$S" ${flag:+"$flag"} calendar-connectors 1.0.1 "$R" 2>&1)" || rc=$?
+  [ "$rc" = 2 ] || fail "$flag calendar-connectors should exit 2 (got $rc)"
+  case "$out" in *"phase 6"*) ;; *) fail "$flag calendar-connectors did not name phase 6: $out" ;; esac
+  case "$out" in *timetug-shared*) ;; *) fail "$flag calendar-connectors did not point at timetug-shared: $out" ;; esac
 done
 [ "$(snapshot "$R")" = "$before" ] || fail "a refused calendar-connectors call changed files"
 

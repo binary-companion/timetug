@@ -108,7 +108,7 @@ echo "PASS" >&2
 echo "=== draft, tag exists: no target_commitish ===" >&2
 reset
 $U v1.0.0 deadbeef a.dmg >/dev/null
-grep 'method PATCH' "$FAKE_LOG" | grep -q target_commitish && fail "target_commitish set for existing tag"
+grep -q 'method PATCH.*target_commitish' "$FAKE_LOG" && fail "target_commitish set for existing tag"
 echo "PASS" >&2
 
 echo "=== draft, suffixed version: prerelease, not latest ===" >&2
@@ -122,7 +122,7 @@ echo "PASS" >&2
 echo "=== draft, unsigned (RELEASE_PRERELEASE=1) ===" >&2
 reset
 RELEASE_PRERELEASE=1 $U v1.1.0 deadbeef a.dmg >/dev/null
-grep 'method PATCH' "$FAKE_LOG" | grep -q 'prerelease=true' || fail "unsigned prerelease"
+grep -q 'method PATCH.*prerelease=true' "$FAKE_LOG" || fail "unsigned prerelease"
 echo "PASS" >&2
 
 echo "=== DRY_PUBLISH=1: uploads, no PATCH ===" >&2
@@ -145,7 +145,7 @@ echo "PASS" >&2
 echo "=== none, suffixed / unsigned ===" >&2
 reset
 $U v3.0.0-rc1 deadbeef a.dmg >/dev/null
-grep 'release create' "$FAKE_LOG" | grep -q -- '--prerelease' || fail "suffixed prerelease"
+grep -q 'release create.*--prerelease' "$FAKE_LOG" || fail "suffixed prerelease"
 reset
 RELEASE_PRERELEASE=1 RELEASE_TITLE_SUFFIX=" (unsigned)" RELEASE_NOTES_PREFIX="Unsigned build." $U v3.0.0 deadbeef a.dmg a.dmg.sha256 >/dev/null
 c="$(grep 'release create' "$FAKE_LOG")"

@@ -45,9 +45,10 @@ expect_install "changed requirements"
 printf '#!/usr/bin/env bash\nexit 1\n' > "$venv/bin/python"
 expect_install "broken ds_store import"
 
-# A failed pip install is reported and leaves no record, so the next run installs again.
+# A failed pip install names the Python it used and leaves no record, so the next run installs again.
 rm -rf "$venv"
-if FAIL_PIP=1 ensure_dmg_venv "$venv" "$req"; then fail "failed pip install was reported as success"; fi
+if FAIL_PIP=1 ensure_dmg_venv "$venv" "$req" 2>"$T/err"; then fail "failed pip install was reported as success"; fi
+grep -qF "could not install $req with $T/bin/python3" "$T/err" || fail "failed install message: $(cat "$T/err")"
 [ ! -e "$venv/requirements.installed" ] || fail "failed install recorded its requirements"
 expect_install "retry after a failed install"
 echo PASS

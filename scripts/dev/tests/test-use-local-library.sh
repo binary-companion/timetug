@@ -61,7 +61,7 @@ exercise() {
   [ -f $BACKUP/after.sha256 ] || fail "$lib: the override recorded no hashes"
   # Only this library's entry may differ from the committed project file (the other library and the other
   # packages keep their pins).
-  git show HEAD:$PROJECT | grep -q "$key:" || fail "$lib: fixture has no $key entry"
+  git grep -q "$key:" HEAD -- $PROJECT || fail "$lib: fixture has no $key entry"
   [ "$(git show HEAD:$PROJECT | without_entry)" = "$(without_entry < $PROJECT)" ] || fail "$lib: lines outside the $key entry changed"
   grep -q "$otherkey:" $PROJECT || fail "$lib: the $otherkey entry is gone"
   grep -q "url: https://github.com/sparkle-project/Sparkle\$" $PROJECT || fail "$lib: the $otherkey entry lost its url"

@@ -10,7 +10,12 @@ ensure_dmg_venv() {
     || ! cmp -s "$requirements" "$venv/requirements.installed"; then
     rm -rf "$venv"
     python3 -m venv "$venv" || return 1
-    "$venv/bin/pip" install --quiet --disable-pip-version-check -r "$requirements" || return 1
+    "$venv/bin/pip" install --quiet --disable-pip-version-check -r "$requirements" || {
+      # When python3 is too old for the pin, pip only says that no such version exists.
+      echo "error: could not install $requirements with $(command -v python3) ($("$venv/bin/python" --version));" \
+        "that file names the Python it needs" >&2
+      return 1
+    }
     cp "$requirements" "$venv/requirements.installed"
   fi
 }

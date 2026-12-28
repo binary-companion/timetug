@@ -1,7 +1,7 @@
 # Continuous integration for TimeTug. Runs on every push to master and on every pull request.
 #
 # Jobs:
-#   release-tooling  Runs release scripts, workflow contracts, and website tests on Ubuntu.
+#   release-tooling  Runs release scripts, workflow contracts, website tests, and ShellCheck on Ubuntu.
 #   app         On one macOS runner: the Swift package tests, the app's XCTest suite, the unsigned App Store
 #               build and its checks, and the release build with the unsigned DMG (`TimeTug-dmg` artifact).
 #   architecture  Checks the AGENTS.md layering rules (scripts/ci/check-architecture.sh) on Linux.
@@ -34,6 +34,11 @@ jobs:
           build/verify-venv/bin/python -m pip install -r scripts/ci/requirements-test.txt
       - name: Verify release tools, workflows, and website
         run: PATH="$PWD/build/verify-venv/bin:$PATH" scripts/dev/verify.sh release-tools
+      - name: Lint shell scripts
+        if: ${{ !cancelled() }}
+        run: |
+          BIN="$(scripts/ci/fetch-shellcheck.sh "$RUNNER_TEMP/shellcheck")"
+          PATH="$BIN:$PATH" scripts/dev/lint.sh
 
   # Every macOS check runs on one runner: GitHub often fails to hand out macOS runners, and each extra job is
   # another chance to lose the run.

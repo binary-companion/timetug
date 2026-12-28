@@ -12,6 +12,7 @@
 #   source "$(dirname "$0")/../../dev/test-lib.sh"
 #   cd "$ROOT"
 
+# shellcheck disable=SC2034  # used by the tests that source this file
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 T="$(mktemp -d)"
 trap 'rm -rf "$T"' EXIT

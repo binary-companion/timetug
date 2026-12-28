@@ -58,6 +58,8 @@ else:
         errors.append('CI release-tooling job does not install pinned prerequisites')
     if 'build/verify-venv/bin:$PATH' not in runs:
         errors.append('CI release-tooling job does not use pinned prerequisites')
+    if 'scripts/ci/fetch-shellcheck.sh' not in runs or 'scripts/dev/lint.sh' not in runs:
+        errors.append('CI release-tooling job does not run lint.sh with the pinned ShellCheck')
 
 # Secrets are only readable through a protected environment (spec section 8). There is no exception: the Docker Hub
 # pull token moved with the Linux job to timetug-shared.

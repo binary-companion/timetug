@@ -192,8 +192,9 @@ called() { grep -q -- "$1" "$T/calls"; }
 
 # The supersede matrix for timetug-shared: only its own older bump pull requests are closed; older
 # calendar-connectors bump pull requests (from before phase 6) are never touched.
+# shellcheck disable=SC2086  # the branch names in $P and $O have no spaces
 matrix() {
-  local library="$1" other="$2" P="bump/$1" O="bump/$2" saved
+  local library="$1" P="bump/$1" O="bump/$2" saved
   PRS_JSON="$(pr 10 $P-1.0.2),$(pr 11 $P-1.0.9),$(pr 12 $P-1.0.10),$(pr 13 $P-1.0.3),\
 $(pr 14 feature/other),$(pr 15 $P-1.0.3-rc1),$(pr 16 x$P-1.0.1),$(pr 17 $P-1.0.1 true),$(pr 18 $P-1.0.0),\
 $(pr 19 $O-1.0.0),$(pr 20 $O-0.0.1)"
@@ -233,7 +234,7 @@ $(pr 16 x$P-1.0.1),$(pr 17 $P-1.0.1 true),$(pr 18 $P-1.0.0),$(pr 19 $O-1.0.0)"
   grep -q 'Opened by timetug-bot' "$T/created.body" || fail "$library: the body lacks the bot line"
   grep -q 'calendar-connectors' "$T/created.body" && fail "$library: the body still mentions a connector pin"
   called "gh release view 1.0.3 --repo binary-companion/$library" || fail "$library: the notes were not read from the library"
-  grep -E '^gh pr create' "$T/calls" | grep -Eq -- '--(label|reviewer|assignee|draft)' && fail "$library: the pull request was labelled, assigned or drafted"
+  grep -Eq '^gh pr create.*--(label|reviewer|assignee|draft)' "$T/calls" && fail "$library: the pull request was labelled, assigned or drafted"
 
   # (d) A fork's pull request with the new branch name must not count as the pull request for the branch.
   run "$library" 1.0.5 "$(pr 30 $P-1.0.5 true)"
