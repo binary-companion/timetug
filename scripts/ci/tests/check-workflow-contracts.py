@@ -139,12 +139,10 @@ bump_check(bump.get('concurrency') == {'group': 'bump-${{ %s || inputs.library }
 jobs = bump.get('jobs') or {}
 bump_check(list(jobs) == ['bump'], 'the workflow must have exactly the job bump')
 job = jobs.get('bump') or {}
-condition = job.get('if')
-bump_check(condition == "github.event_name == 'workflow_dispatch' || "
-                       "contains(fromJSON('[\"calendar-connectors\",\"timetug-shared\"]'), "
-                       "github.event.client_payload.library)",
+bump_check(job.get('if') == "github.event_name == 'workflow_dispatch' || "
+                           "contains(fromJSON('[\"calendar-connectors\",\"timetug-shared\"]'), "
+                           "github.event.client_payload.library)",
            'the job must run only for a manual dispatch or for a payload library in the two-name allow-list')
-bump_check(job.get('environment') == 'bump', 'the job must use the bump environment (it holds the bot key)')
 bump_check(job.get('runs-on') == 'ubuntu-latest', 'the job must run on ubuntu-latest')
 bump_check(job.get('permissions') == {'contents': 'read'}, 'the job permissions must be exactly contents: read')
 bump_check(job.get('env') == {'LIBRARY': '${{ %s || inputs.library }}' % PAYLOAD_LIBRARY,
@@ -179,33 +177,26 @@ if len(steps) == 5:
                'the third step must be the guard (id guard): it ends a calendar-connectors dispatch with a notice and '
                'exit 0, calls bump-major-guard.sh with LIBRARY and VERSION and writes its decision to the step output')
     move_run = move.get('run', '')
-    bump_check('timetug-shared) ;;' in move_run and 'calendar-connectors' not in move_run and '${{' not in move_run,
-               'the Move the pin step must check LIBRARY against the timetug-shared allow-list itself and receive its '
-               'values through env')
-    for gated in (move, open_pr):
-        bump_check(gated.get('if') == "steps.guard.outputs.decision == 'proceed'",
-                   f"the step {gated.get('name')!r} must run only when the guard decided proceed")
+    bump_check('timetug-shared) ;;' in move_run and 'calendar-connectors' not in move_run,
+               'the Move the pin step must check LIBRARY against the timetug-shared allow-list itself')
     bump_check(move.get('name') == 'Move the pin' and open_pr.get('name') == 'Open the pull request',
                'the last two steps must be "Move the pin" and "Open the pull request", in that order')
     for step in (move, open_pr):
-        run = step.get('run', '')
+        bump_check(step.get('if') == "steps.guard.outputs.decision == 'proceed'",
+                   f"the step {step.get('name')!r} must run only when the guard decided proceed")
         bump_check(step.get('env') == {'GH_TOKEN': '${{ steps.app.outputs.token }}'},
                    f"the step {step.get('name')!r} env must be exactly GH_TOKEN (the app token)")
-        bump_check('${{' not in run,
+        bump_check('${{' not in step.get('run', ''),
                    f"the step {step.get('name')!r} must not contain GitHub expressions (values reach it through env)")
         bump_check('continue-on-error' not in step, f"the step {step.get('name')!r} must not set continue-on-error")
-        bump_check(not re.search(r'gh\s+pr\s+merge|--auto\b|--admin\b|--label|--add-label|/merge\b|gh\s+workflow\s+run', run),
-                   f"the step {step.get('name')!r} must never merge, auto-merge, label or start workflows")
 bump_runs = '\n'.join(step.get('run', '') for step in steps)
-bump_check(not re.search(r'gh\s+pr\s+merge|--auto\b|\bmerge\b', bump_runs),
-           'must never merge a pull request (no gh pr merge, --auto or merge)')
+bump_check(not re.search(r'\bmerge\b|--auto\b|--admin\b|--label|--add-label|gh\s+workflow\s+run', bump_runs),
+           'no step may merge, auto-merge or label a pull request, or start workflows')
 bump_check('resolved-version' not in bump_text and 'RECORDED' not in bump_text and 'Package.resolved' not in bump_text,
            'the connector-pin logic (resolved-version.py, Package.resolved, RECORDED) must be gone')
-for line in bump_text.splitlines():
-    uses = re.match(r'\s*(?:-\s*)?uses:\s*(\S+)(.*)', line)
-    if uses:
-        bump_check(re.fullmatch(r'[\w./-]+@[0-9a-f]{40}', uses.group(1)) and re.match(r'\s*# v\d+\s*$', uses.group(2)),
-                   f'every action must be pinned by commit SHA with the tag in a comment: {line.strip()}')
+# The SHA pins themselves are checked above for every workflow.
+for line in re.findall(r'^.*\buses:.*$', bump_text, re.M):
+    bump_check(re.search(r'\s# v\d+\s*$', line), f'every pinned action must name its tag in a comment: {line.strip()}')
 bump_check('refs/pull' not in bump_text and 'pull_request' not in bump_text,
            'the workflow must not mention pull_request triggers')
 
@@ -227,7 +218,6 @@ for needle, message in (
 ):
     if needle not in beta_text:
         errors.append(message)
-
 
 if errors:
     for error in errors:

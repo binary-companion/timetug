@@ -23,13 +23,8 @@ keychain_import() {
   local keychain="$1" p12="$2" p12_password="$3"
   shift 3
   [ "$#" -gt 0 ] || { echo "usage: keychain_import <keychain> <p12> <p12-password> <trusted-tool>..." >&2; return 2; }
-  local tool="$1"
-  shift
-  local args=(-T "$tool")
-  while [ "$#" -gt 0 ]; do
-    args+=(-T "$1")
-    shift
-  done
+  local tool args=()
+  for tool in "$@"; do args+=(-T "$tool"); done
   security import "$p12" -k "$keychain" -P "$p12_password" "${args[@]}" >/dev/null
 }
 

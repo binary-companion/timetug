@@ -18,7 +18,8 @@ cd "$(dirname "$0")/../.."
 BUILD_DIR="${BUILD_DIR:-build}"
 DMG_DIR="scripts/release/dmg"
 
-venv="$(ensure_dmg_venv "$BUILD_DIR/dmg-venv" "$DMG_DIR/requirements.txt")"
+venv="$BUILD_DIR/dmg-venv"
+ensure_dmg_venv "$venv" "$DMG_DIR/requirements.txt"
 
 mnt="$(mktemp -d)"
 attached=0

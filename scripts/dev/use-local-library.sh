@@ -34,17 +34,10 @@ usage() {
   exit 2
 }
 
-# The project.yml package key of a library (the same table as scripts/ci/check-shared-pins.py); empty when the
-# argument is not a shared library.
-key_of() {
-  library_pin_key "$1" || true
-}
-
 # calendar-connectors was a library of its own until phase 6; refuse it with the reason rather than as unknown.
 refuse_retired() {
   is_retired_library "$1" || return 0
-  echo "calendar-connectors is no longer a library the Mac app uses (phase 6 of the Rust program): it comes" >&2
-  echo "inside timetug-shared. Use: $0 timetug-shared <path-to-a-timetug-shared-checkout>" >&2
+  print_retired_library_message " Use: $0 timetug-shared <path-to-a-timetug-shared-checkout>"
   exit 2
 }
 
@@ -91,8 +84,7 @@ restore() {
 override() {
   local library="$1" checkout="$2" key abs rel f m
   refuse_retired "$library"
-  key="$(key_of "$library")"
-  [ -n "$key" ] || { echo "unknown library: $library" >&2; usage; }
+  key="$(library_pin_key "$library")" || { echo "unknown library: $library" >&2; usage; }
   [ ! -e "$BACKUP" ] || {
     echo "a local override is already in place ($BACKUP exists); run $0 --restore first" >&2; exit 2; }
   [ -f "$checkout/Package.swift" ] || { echo "no Package.swift in $checkout" >&2; exit 2; }
@@ -114,7 +106,7 @@ override() {
   fi
   export LIBRARY="$library" KEY="$key"
   # Without the library's pin in project.yml the redirect below would silently do nothing there.
-  [ -n "$(read_pin "$LIBRARY_PIN_PROJECT" "$key" "$(library_pin_url "$library")")" ] || {
+  [ -n "$(read_pin "$library")" ] || {
     echo "$LIBRARY_PIN_PROJECT has no $key pin with the url of $library; nothing to redirect" >&2; exit 2; }
   rel="$(python3 -c 'import os, sys; print(os.path.relpath(sys.argv[1], sys.argv[2]))' "$abs" Apps/macOS)"
   for f in "${FILES[@]}"; do mkdir -p "$BACKUP/$(dirname "$f")"; cp "$f" "$BACKUP/$f"; done
@@ -122,7 +114,7 @@ override() {
   for m in Packages/*/Package*.swift; do
     perl -0pi -e 's#\.package\(url: "https://github\.com/binary-companion/\Q$ENV{LIBRARY}\E", from: "[^"]*"\)#.package(path: "$ENV{ABS}")#g' "$m"
   done
-  perl -0pi -e 's#(^[ \t]+\Q$ENV{KEY}\E:\n)[ \t]+url: [^\n]*/\Q$ENV{LIBRARY}\E\n[ \t]+exactVersion: [0-9.]+#${1}    path: $ENV{REL}#m' Apps/macOS/project.yml
+  perl -0pi -e 's#(^[ \t]+\Q$ENV{KEY}\E:[ \t]*\n)[ \t]+url:[ \t]*[^\n]*/\Q$ENV{LIBRARY}\E[ \t]*\n[ \t]+exactVersion:[ \t]*[0-9.]+#${1}    path: $ENV{REL}#m' Apps/macOS/project.yml
   # Written last: its presence marks a finished override, and --restore compares against it.
   for f in "${FILES[@]}"; do printf '%s  %s\n' "$(hash_of "$f")" "$f"; done > "$HASHES"
   echo "Using $abs. Run with --restore before committing."
@@ -131,8 +123,10 @@ override() {
 command -v shasum >/dev/null 2>&1 || command -v sha256sum >/dev/null 2>&1 || {
   echo "need shasum or sha256sum" >&2; exit 2; }
 # `--restore [--force]` may also follow a library name (`<library> --restore`).
-if [ -n "$(key_of "${1:-}")" ] && [ "${2:-}" = --restore ]; then shift; fi
-if [ "${1:-}" = calendar-connectors ] && [ "${2:-}" = --restore ]; then refuse_retired "$1"; fi
+if [ "${2:-}" = --restore ]; then
+  refuse_retired "$1"
+  if library_pin_key "$1" >/dev/null; then shift; fi
+fi
 case "${1:-}" in
   --restore)
     case "${2:-}" in

@@ -1,35 +1,27 @@
 #!/usr/bin/env bash
-# Zip the app for Sparkle, EdDSA-sign it and print the GITHUB_ENV lines the workflows need.
-# Usage: scripts/release/sign-update.sh <app-path> <zip-path> [ENV_PREFIX]
-# Environment:
-#   SPARKLE_PRIVATE_KEY  required; never printed
-#   RUNNER_TEMP          optional; holds the Sparkle tools and the temporary key (removed on exit)
+# Zip the app for Sparkle, EdDSA-sign it and print UPDATE_ZIP, UPDATE_SIGNATURE and UPDATE_LENGTH as GITHUB_ENV lines.
+# Usage: scripts/release/sign-update.sh <app-path> <zip-path> >> "$GITHUB_ENV"
+# Only those lines may reach stdout: GitHub fails the step on any line that is not NAME=value.
+# Environment: SPARKLE_PRIVATE_KEY (required; never printed).
+# The Sparkle tools and the key file live in a private temporary directory that is removed on exit.
 set -euo pipefail
-[ "$#" -ge 2 ] && [ "$#" -le 3 ] || { echo "usage: $0 <app-path> <zip-path> [ENV_PREFIX]" >&2; exit 2; }
+[ "$#" -eq 2 ] || { echo "usage: $0 <app-path> <zip-path>" >&2; exit 2; }
 APP_PATH="$1"
 ZIP="$2"
-PREFIX="${3:-}"
 : "${SPARKLE_PRIVATE_KEY:?SPARKLE_PRIVATE_KEY is required}"
 cd "$(dirname "$0")/../.."
 
-scripts/release/make-update-zip.sh "$APP_PATH" "$ZIP"
+scripts/release/make-update-zip.sh "$APP_PATH" "$ZIP" >&2
 
-WORK="${RUNNER_TEMP:-$(mktemp -d)}"
-cleanup() {
-  rm -f "$WORK/sparkle.key"
-  [ -n "${RUNNER_TEMP:-}" ] || rm -rf "$WORK"
-}
-trap cleanup EXIT
-
-BIN="$(scripts/release/fetch-sparkle-tools.sh "$WORK/sparkle")"
-KEY="$WORK/sparkle.key"
+WORK="$(mktemp -d "${RUNNER_TEMP:-${TMPDIR:-/tmp}}/sparkle.XXXXXX")"
+trap 'rm -rf "$WORK"' EXIT
+BIN="$(scripts/release/fetch-sparkle-tools.sh "$WORK")"
 umask 077
-printf '%s' "$SPARKLE_PRIVATE_KEY" > "$KEY"
-SIG="$("$BIN/sign_update" --ed-key-file "$KEY" "$ZIP")"
-rm -f "$KEY"
+printf '%s' "$SPARKLE_PRIVATE_KEY" > "$WORK/sparkle.key"
+SIG="$("$BIN/sign_update" --ed-key-file "$WORK/sparkle.key" "$ZIP")"
 SIG_VALUE="$(sed -n 's/.*sparkle:edSignature="\([^"]*\)".*/\1/p' <<<"$SIG")"
 [ -n "$SIG_VALUE" ] || { echo "::error::could not read edSignature from sign_update output" >&2; exit 1; }
 
-echo "${PREFIX}ZIP=$ZIP"
-echo "${PREFIX}SIGNATURE=$SIG_VALUE"
-echo "${PREFIX}LENGTH=$(stat -f%z "$ZIP")"
+echo "UPDATE_ZIP=$ZIP"
+echo "UPDATE_SIGNATURE=$SIG_VALUE"
+echo "UPDATE_LENGTH=$(wc -c < "$ZIP" | tr -d ' ')"

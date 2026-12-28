@@ -3,7 +3,7 @@
 # virtualenv under build/dmg-venv in step with scripts/release/dmg/requirements.txt.
 
 # ensure_dmg_venv <venv-path> <requirements-file>: create (or re-create when the pin changed or the install is
-# incomplete) the virtualenv, then print its path. Requires python3 on PATH; nothing is installed globally.
+# incomplete) the virtualenv. Requires python3 on PATH; nothing is installed globally.
 ensure_dmg_venv() {
   local venv="$1" requirements="$2"
   if [ ! -x "$venv/bin/dmgbuild" ] || ! "$venv/bin/python" -c 'import ds_store' 2>/dev/null \
@@ -13,5 +13,4 @@ ensure_dmg_venv() {
     "$venv/bin/pip" install --quiet --disable-pip-version-check -r "$requirements" || return 1
     cp "$requirements" "$venv/requirements.installed"
   fi
-  printf '%s\n' "$venv"
 }

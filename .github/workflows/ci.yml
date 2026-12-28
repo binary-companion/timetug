@@ -140,15 +140,10 @@ jobs:
           if-no-files-found: error
 
   # The layering rules from AGENTS.md that the compiler does not enforce (imports, Package.swift
-  # dependencies), plus the tests of the check, of scripts/dev/affected-tests.sh and of the release preflight.
+  # dependencies). The check's own tests run with every other script test in release-tooling.
   architecture:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Check architecture rules
         run: scripts/ci/check-architecture.sh
-      - name: Test the checks
-        run: |
-          scripts/ci/tests/test-check-architecture.sh
-          scripts/dev/tests/test-affected-tests.sh
-          scripts/release/tests/test-preflight.sh

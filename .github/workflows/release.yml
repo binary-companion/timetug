@@ -169,7 +169,7 @@ jobs:
           RELEASE_PRERELEASE: ${{ github.event.release.prerelease }}
         run: |
           VERSION="$(cat dist/version.txt)"
-          scripts/release/sign-update.sh dist/TimeTug.app "dist/TimeTug-${VERSION}.zip" UPDATE_ >> "$GITHUB_ENV"
+          scripts/release/sign-update.sh dist/TimeTug.app "dist/TimeTug-${VERSION}.zip" >> "$GITHUB_ENV"
           UPDATE_CHANNEL=""
           # The release's own prerelease flag (draft or published), read before the upload, routes to beta
           # like a `-` suffix; the event field is a fallback.

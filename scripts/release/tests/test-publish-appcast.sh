@@ -22,9 +22,9 @@ count="$(grep -c '<item>' "$T/check/appcast.xml")"
 echo "PASS: Test 1" >&2
 
 echo "=== Test 2: Commit fails when git identity is missing ===" >&2
-T2="$(mktemp -d)"; trap 'rm -rf "$T" "$T2"' EXIT
+T2="$T/two"; mkdir "$T2"
 git init -q --bare "$T2/remote.git"
-git_config_global="$(mktemp)"; trap 'rm -rf "$T" "$T2" "$git_config_global"' EXIT
+git_config_global="$T2/gitconfig"
 # Create a git config that requires identity but doesn't provide it
 echo "[user]" > "$git_config_global"
 echo "  useConfigOnly = true" >> "$git_config_global"
@@ -43,7 +43,7 @@ remote_commits=$(git -C "$T2/remote.git" rev-list --all 2>/dev/null | wc -l)
 echo "PASS: Test 2" >&2
 
 echo "=== Test 3: Retry on rejected push ===" >&2
-T3="$(mktemp -d)"; trap 'rm -rf "$T" "$T2" "$T3"' EXIT
+T3="$T/three"; mkdir "$T3"
 git init -q --bare "$T3/remote.git"
 # Initialize gh-pages branch with a dummy commit so it exists for the retry
 (

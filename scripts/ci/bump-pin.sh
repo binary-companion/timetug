@@ -37,17 +37,12 @@ KEY="$(library_pin_key "$library")" || { echo "unknown library: $library" >&2; u
 cd "${3:-$(dirname "$0")/../..}"
 
 URL="$(library_pin_url "$library")"
-PROJECT="$LIBRARY_PIN_PROJECT"
 
 require_library_version "$version" || exit 2
 require_pin_project || exit 2
 
-# Both values reach perl through the environment, never through the program text. $KEY and $URL come from the
-# shared table, never from the arguments.
-export BUMP_KEY="$KEY" BUMP_URL="$URL"
-
 # The pin as it stands: the exactVersion that follows the library's url inside its entry.
-current="$(pinned_version "$PROJECT" "$KEY" "$URL")" || exit 2
+current="$(pinned_version "$library")" || exit 2
 
 # Numeric comparison, field by field (1.10.0 is above 1.2.3; sort -V is not portable to every host).
 IFS=. read -r cur_major cur_minor cur_patch <<<"$current"
@@ -65,10 +60,12 @@ if (( older )); then
   exit 2
 fi
 
-export BUMP_VERSION="$version" BUMP_MAJOR="$new_major"
+# The values reach perl through the environment, never through the program text. $KEY and $URL come from the
+# shared table, never from the arguments.
+export BUMP_KEY="$KEY" BUMP_URL="$URL" BUMP_VERSION="$version" BUMP_MAJOR="$new_major"
 perl -0pi -e '
   s{(^[ \t]+\Q$ENV{BUMP_KEY}\E:[ \t]*\n[ \t]+url:[ \t]*\Q$ENV{BUMP_URL}\E[ \t]*\n[ \t]+exactVersion:[ \t]*)[0-9.]+}{$1$ENV{BUMP_VERSION}}m
-' "$PROJECT"
+' "$LIBRARY_PIN_PROJECT"
 
 shopt -s nullglob
 for manifest in Packages/*/Package*.swift; do

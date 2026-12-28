@@ -118,8 +118,7 @@ jobs:
         if: steps.signing.outputs.go == 'true'
         env:
           SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
-        run: |
-          scripts/release/sign-update.sh dist/TimeTug.app "dist/TimeTug-${APP_VERSION}.zip" >> "$GITHUB_ENV"
+        run: scripts/release/sign-update.sh dist/TimeTug.app "dist/TimeTug-${APP_VERSION}.zip" >> "$GITHUB_ENV"
       - name: Create and publish the prerelease
         if: steps.signing.outputs.go == 'true'
         env:
@@ -131,7 +130,7 @@ jobs:
           if git ls-remote --exit-code --tags origin "refs/tags/beta-${BUILD_NUMBER}" >/dev/null 2>&1; then
             echo "::error::tag beta-${BUILD_NUMBER} already exists"; exit 1
           fi
-          gh release create "beta-${BUILD_NUMBER}" "$ZIP" --draft --prerelease \
+          gh release create "beta-${BUILD_NUMBER}" "$UPDATE_ZIP" --draft --prerelease \
             --title "TimeTug ${APP_VERSION}" --target "$HEAD_SHA" \
             --notes "Beta build from ${HEAD_SHA}"
           # Publish BEFORE the appcast so the appcast never references an undownloadable asset.
@@ -140,7 +139,7 @@ jobs:
         if: steps.signing.outputs.go == 'true'
         run: |
           TAG="beta-${BUILD_NUMBER}"
-          URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/$(basename "$ZIP")"
+          URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/$(basename "$UPDATE_ZIP")"
           NOTES_FILE="$RUNNER_TEMP/notes.html"
           scripts/release/release-notes-html.sh "$TAG" "$NOTES_FILE"
           git config --global user.name "github-actions[bot]"
@@ -148,7 +147,7 @@ jobs:
           PRUNED="$(scripts/release/publish-appcast.sh "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" \
             --keep-betas 5 -- \
             --title "TimeTug ${APP_VERSION}" --version "$BUILD_NUMBER" --short "$APP_VERSION" --url "$URL" \
-            --length "$LENGTH" --signature "$SIGNATURE" --min-system 14.0 --channel beta \
+            --length "$UPDATE_LENGTH" --signature "$UPDATE_SIGNATURE" --min-system 14.0 --channel beta \
             --notes-html-file "$NOTES_FILE")"
           for u in $PRUNED; do
             tag="$(sed -n 's#.*/download/\(beta-[0-9]*\)/.*#\1#p' <<<"$u")"

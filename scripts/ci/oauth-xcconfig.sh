@@ -2,11 +2,8 @@
 # Sourceable helper: write OAuth client settings to a mode-600 xcconfig file outside the repo and remove it on exit.
 # Callers (google-oauth-config.sh, microsoft-oauth-config.sh) own their environment checks and messages.
 
-if [ -z "${_TT_OAUTH_LOADED:-}" ]; then
-  _TT_OAUTH_LOADED=1
-  _TT_OAUTH_TEMPS=""
-  _TT_OAUTH_TRAP_CHAINED=0
-fi
+# The files to remove, one per line. Kept when a second caller sources this file again.
+_TT_OAUTH_TEMPS="${_TT_OAUTH_TEMPS:-}"
 
 _tt_oauth_cleanup() {
   local file
@@ -23,22 +20,16 @@ _tt_oauth_xcconfig() {
   local dir="$1" prefix="$2" export_var="$3"
   shift 3
   mkdir -p "$dir"
-  local umask_old
-  umask_old="$(umask)"
-  umask 077
   local file
-  file="$(mktemp "$dir/$prefix.XXXXXX")" || { umask "$umask_old"; return 1; }
-  umask "$umask_old"
-  chmod 600 "$file"
+  file="$(mktemp "$dir/$prefix.XXXXXX")" || return 1 # mktemp creates it with mode 600
   printf '%s\n' "$@" > "$file"
-  _TT_OAUTH_TEMPS="${_TT_OAUTH_TEMPS:+$_TT_OAUTH_TEMPS$'\n'}$file"
-  if [ "$_TT_OAUTH_TRAP_CHAINED" != 1 ]; then
+  if [ -z "$_TT_OAUTH_TEMPS" ]; then
     local prev=""
     eval "set -- $(trap -p EXIT)"
     [ "${1:-}" = "trap" ] && prev="${3:-}"
     # shellcheck disable=SC2064
     trap "${prev:+$prev; }_tt_oauth_cleanup" EXIT
-    _TT_OAUTH_TRAP_CHAINED=1
   fi
+  _TT_OAUTH_TEMPS="${_TT_OAUTH_TEMPS:+$_TT_OAUTH_TEMPS$'\n'}$file"
   export "$export_var=$file"
 }

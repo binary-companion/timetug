@@ -45,19 +45,18 @@ require_pin_project() {
   [ -f "$LIBRARY_PIN_PROJECT" ] || { echo "$LIBRARY_PIN_PROJECT not found in $PWD" >&2; return 2; }
 }
 
-# read_pin <project> <key> <url>: print the exactVersion that follows the library's url inside its entry; empty if absent.
+# read_pin <library>: print the exactVersion that follows the library's url inside its entry; empty if absent.
 read_pin() {
-  local project="$1" key="$2" url="$3"
-  BUMP_KEY="$key" BUMP_URL="$url" perl -0ne 'print $1 if m{^[ \t]+\Q$ENV{BUMP_KEY}\E:[ \t]*\n[ \t]+url:[ \t]*\Q$ENV{BUMP_URL}\E[ \t]*\n[ \t]+exactVersion:[ \t]*([0-9.]+)[ \t]*$}m' "$project"
+  BUMP_KEY="$(library_pin_key "$1")" BUMP_URL="$(library_pin_url "$1")" perl -0ne 'print $1 if m{^[ \t]+\Q$ENV{BUMP_KEY}\E:[ \t]*\n[ \t]+url:[ \t]*\Q$ENV{BUMP_URL}\E[ \t]*\n[ \t]+exactVersion:[ \t]*([0-9.]+)[ \t]*$}m' "$LIBRARY_PIN_PROJECT"
 }
 
-# pinned_version <project> <key> <url>: print the current pin; fail with status 2 with the standard message when
+# pinned_version <library>: print the current pin; fail with status 2 with the standard message when
 # the pin is absent or not X.Y.Z.
 pinned_version() {
-  local project="$1" key="$2" url="$3" current
-  current="$(read_pin "$project" "$key" "$url")"
+  local current
+  current="$(read_pin "$1")"
   if [ -z "$current" ]; then
-    echo "$project has no $key pin with url $url followed by exactVersion" >&2
+    echo "$LIBRARY_PIN_PROJECT has no $(library_pin_key "$1") pin with url $(library_pin_url "$1") followed by exactVersion" >&2
     return 2
   fi
   if ! [[ "$current" =~ $LIBRARY_PIN_SEMVER ]]; then

@@ -38,7 +38,8 @@ work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 
 # Throwaway virtualenv with the pinned dmgbuild (re-created when the pin changes).
-venv="$(ensure_dmg_venv "$BUILD_DIR/dmg-venv" "$DMG_DIR/requirements.txt")"
+venv="$BUILD_DIR/dmg-venv"
+ensure_dmg_venv "$venv" "$DMG_DIR/requirements.txt"
 
 # One hi-dpi TIFF so Finder picks the 1x or 2x image for the display.
 tiffutil -cathidpicheck "$DMG_DIR/background.png" "$DMG_DIR/background@2x.png" \

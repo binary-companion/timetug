@@ -24,16 +24,10 @@ if is_retired_library "$library"; then
   print_retired_library_message
   exit 2
 fi
-KEY="$(library_pin_key "$library")" || { echo "unknown library: $library" >&2; usage; }
-
-URL="$(library_pin_url "$library")"
-PROJECT="$LIBRARY_PIN_PROJECT"
-
+library_pin_key "$library" >/dev/null || { echo "unknown library: $library" >&2; usage; }
 require_library_version "$version" || exit 2
 require_pin_project || exit 2
-
-export BUMP_KEY="$KEY" BUMP_URL="$URL"
-current="$(pinned_version "$PROJECT" "$KEY" "$URL")" || exit 2
+current="$(pinned_version "$library")" || exit 2
 
 cur_major="${current%%.*}"
 new_major="${version%%.*}"
