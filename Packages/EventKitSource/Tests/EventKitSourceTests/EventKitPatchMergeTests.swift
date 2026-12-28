@@ -7,9 +7,8 @@ import TimeTugKit
 // The retry loop around a store write (`PatchMerge.apply` in the 1.x libraries): the field comparison is the engine's
 // `patchMergeConflicts`, the loop stays here.
 
-private let start = Date(timeIntervalSince1970: 1_790_000_000)
 private func event(title: String = "Meeting", location: String? = nil, version: String?) -> CalendarEvent {
-    CalendarEvent(eventID: "e", calendarID: "c", title: title, location: location, start: start, end: start.addingTimeInterval(1800), version: version)
+    CalendarEvent(eventID: "e", calendarID: "c", title: title, location: location, start: fixtureStart, end: fixtureStart.addingTimeInterval(1800), version: version)
 }
 private func renamePatch(from base: CalendarEvent, to title: String) -> EventPatch {
     var edited = base

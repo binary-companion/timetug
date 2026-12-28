@@ -1,5 +1,4 @@
 import Foundation
-import Network
 import Testing
 import TimeTugKit
 @testable import CalendarApple
@@ -59,10 +58,10 @@ private func beginArmedAuthorization() async throws -> (session: any OAuthRedire
     for path in ["/?code=bad&state=wrong", "/?code=bad", "/?code=bad&state=xyz&state=xyz",
                  "/?code=bad&code=other&state=xyz", "/?error=access_denied&error=other&state=xyz",
                  "/unexpected?code=bad&state=xyz", "/favicon.ico"] {
-        let response = try await rawGET(session.redirectUri(), path: path)
+        let response = await rawGET(session.redirectUri(), path: path)
         #expect(response.hasPrefix("HTTP/1.1 404"))
     }
-    let response = try await rawGET(session.redirectUri(), path: "/?code=good&state=xyz")
+    let response = await rawGET(session.redirectUri(), path: "/?code=good&state=xyz")
     #expect(response.hasPrefix("HTTP/1.1 200"))
     #expect(try await waiting.value.query?.contains("code=good") == true)
     await session.release()
@@ -70,7 +69,7 @@ private func beginArmedAuthorization() async throws -> (session: any OAuthRedire
 
 @Test func correctStateAccessDeniedIsDelivered() async throws {
     let (session, waiting) = try await beginArmedAuthorization()
-    let response = try await rawGET(session.redirectUri(), path: "/?error=access_denied&state=xyz")
+    let response = await rawGET(session.redirectUri(), path: "/?error=access_denied&state=xyz")
     #expect(response.hasPrefix("HTTP/1.1 200"))
     #expect(try await waiting.value.query?.contains("error=access_denied") == true)
     await session.release()
@@ -84,20 +83,12 @@ private func beginArmedAuthorization() async throws -> (session: any OAuthRedire
     try await Task.sleep(for: .milliseconds(30))
 
     let oversized = "GET /?code=oversized&state=xyz HTTP/1.1\r\nX-Fill: " + String(repeating: "a", count: 16_384) + "\r\n\r\n"
-    let port = NWEndpoint.Port(rawValue: UInt16(session.redirectUri().port!))!
-    let client = NWConnection(host: "127.0.0.1", port: port, using: .tcp)
-    client.start(queue: DispatchQueue(label: "test.incomplete"))
+    let client = RawLoopbackClient(redirectURI: session.redirectUri(), label: "test.incomplete")
     defer { client.cancel() }
-    await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
-        client.send(content: Data(oversized.utf8), completion: .contentProcessed { _ in continuation.resume() })
-    }
-    let oversizedResponse: String = await withCheckedContinuation { continuation in
-        client.receive(minimumIncompleteLength: 1, maximumLength: 1024) { data, _, _, _ in
-            continuation.resume(returning: String(decoding: data ?? Data(), as: UTF8.self))
-        }
-    }
+    await client.send(oversized)
+    let oversizedResponse = await client.readToEnd()
     #expect(oversizedResponse.hasPrefix("HTTP/1.1 404"))
-    let response = try await rawGET(session.redirectUri(), path: "/?code=good&state=xyz")
+    let response = await rawGET(session.redirectUri(), path: "/?code=good&state=xyz")
     #expect(response.hasPrefix("HTTP/1.1 200"))
     #expect(try await waiting.value.query?.contains("code=good") == true)
     await session.release()
@@ -108,16 +99,11 @@ private func beginArmedAuthorization() async throws -> (session: any OAuthRedire
                                                         requestTimeout: .milliseconds(100))
     let session = try await interaction.beginOauthRedirect().session
     let waiting = Task { try await session.authorize(authorizationUrl: authorizationURL(for: session)) }
-    let port = NWEndpoint.Port(rawValue: UInt16(session.redirectUri().port!))!
-    let client = NWConnection(host: "127.0.0.1", port: port, using: .tcp)
-    client.start(queue: DispatchQueue(label: "test.stalled"))
+    let client = RawLoopbackClient(redirectURI: session.redirectUri(), label: "test.stalled")
     defer { client.cancel() }
-    await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
-        client.send(content: Data("GET /?code=stale&state=xyz HTTP/1.1\r\nHost:".utf8),
-                    completion: .contentProcessed { _ in continuation.resume() })
-    }
+    await client.send("GET /?code=stale&state=xyz HTTP/1.1\r\nHost:")
     try await Task.sleep(for: .milliseconds(150))
-    let response = try await rawGET(session.redirectUri(), path: "/?code=good&state=xyz")
+    let response = await rawGET(session.redirectUri(), path: "/?code=good&state=xyz")
     #expect(response.hasPrefix("HTTP/1.1 200"))
     #expect(try await waiting.value.query?.contains("code=good") == true)
     await session.release()
@@ -126,20 +112,17 @@ private func beginArmedAuthorization() async throws -> (session: any OAuthRedire
 @Test func ninthIdleConnectionCannotConsumeTheCallback() async throws {
     let session = try await interaction().beginOauthRedirect().session
     let waiting = Task { try await session.authorize(authorizationUrl: authorizationURL(for: session)) }
-    let port = NWEndpoint.Port(rawValue: UInt16(session.redirectUri().port!))!
-    var idle: [NWConnection] = []
+    var idle: [RawLoopbackClient] = []
     defer { idle.forEach { $0.cancel() } }
     for index in 0..<8 {
-        let connection = NWConnection(host: "127.0.0.1", port: port, using: .tcp)
-        connection.start(queue: DispatchQueue(label: "test.idle.\(index)"))
-        idle.append(connection)
+        idle.append(RawLoopbackClient(redirectURI: session.redirectUri(), label: "test.idle.\(index)"))
     }
     try await Task.sleep(for: .milliseconds(100))
-    let rejected = try await rawGET(session.redirectUri(), path: "/?code=blocked&state=xyz")
+    let rejected = await rawGET(session.redirectUri(), path: "/?code=blocked&state=xyz")
     #expect(!rejected.hasPrefix("HTTP/1.1 200"))
     idle.removeFirst().cancel()
     try await Task.sleep(for: .milliseconds(100))
-    let accepted = try await rawGET(session.redirectUri(), path: "/?code=good&state=xyz")
+    let accepted = await rawGET(session.redirectUri(), path: "/?code=good&state=xyz")
     #expect(accepted.hasPrefix("HTTP/1.1 200"))
     #expect(try await waiting.value.query?.contains("code=good") == true)
     await session.release()
@@ -214,47 +197,18 @@ private func beginArmedAuthorization() async throws -> (session: any OAuthRedire
     let session = try await interaction().beginOauthRedirect().session
     let waiting = Task { try await session.authorize(authorizationUrl: authorizationURL(for: session)) }
     try await Task.sleep(for: .milliseconds(100))
-    let port = NWEndpoint.Port(rawValue: UInt16(session.redirectUri().port!))!
-    let client = NWConnection(host: "127.0.0.1", port: port, using: .tcp)
-    client.start(queue: DispatchQueue(label: "test.client"))
-    func send(_ text: String) async {
-        await withCheckedContinuation { (c: CheckedContinuation<Void, Never>) in
-            client.send(content: Data(text.utf8), completion: .contentProcessed { _ in c.resume() })
-        }
-    }
-    await send("GET /?co")
-    try await Task.sleep(for: .milliseconds(100))
-    await send("de=abc&state=xyz HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n")
+    let client = RawLoopbackClient(redirectURI: session.redirectUri(), label: "test.client")
     let watchdog = Task { try await Task.sleep(for: .seconds(5)); waiting.cancel() }
     defer { watchdog.cancel(); client.cancel() }
+    await client.send("GET /?co")
+    try await Task.sleep(for: .milliseconds(100))
+    await client.send("de=abc&state=xyz HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n")
     let received = try await waiting.value
     #expect(received.query?.contains("code=abc") == true)
     await session.release()
 }
 
 // MARK: - Presenter seam
-
-/// Raw HTTP GET that does not follow redirects; returns the response head and body text.
-private func rawGET(_ redirectURI: URL, path: String) async throws -> String {
-    let port = NWEndpoint.Port(rawValue: UInt16(redirectURI.port!))!
-    let client = NWConnection(host: "127.0.0.1", port: port, using: .tcp)
-    client.start(queue: DispatchQueue(label: "test.rawget"))
-    defer { client.cancel() }
-    await withCheckedContinuation { (c: CheckedContinuation<Void, Never>) in
-        client.send(content: Data("GET \(path) HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n".utf8), completion: .contentProcessed { _ in c.resume() })
-    }
-    var response = Data()
-    while true {
-        let (data, done): (Data?, Bool) = await withCheckedContinuation { c in
-            client.receive(minimumIncompleteLength: 1, maximumLength: 65_536) { data, _, isComplete, error in
-                c.resume(returning: (data, isComplete || error != nil))
-            }
-        }
-        if let data { response.append(data) }
-        if done { break }
-    }
-    return String(decoding: response, as: UTF8.self)
-}
 
 private final class FakePresenter: AuthorizationPresenting, @unchecked Sendable {
     enum Mode { case hitListener(URL), endWith(Error?), refuse }
@@ -279,7 +233,7 @@ private final class FakePresenter: AuthorizationPresenting, @unchecked Sendable 
             return true
         case .hitListener(let redirectURI):
             Task {
-                let text = try? await rawGET(redirectURI, path: "/?code=abc&state=xyz")
+                let text = await rawGET(redirectURI, path: "/?code=abc&state=xyz")
                 self.record(response: text)
             }
             return true
@@ -359,7 +313,7 @@ private struct ProxyPresenter: AuthorizationPresenting {
     let (session, presenter) = try await presenterSession({ _ in .refuse }, opened: opened)
     let waiting = Task { try await session.authorize(authorizationUrl: authorizationURL(for: session)) }
     #expect(await eventually { opened.count == 1 })
-    let response = try await rawGET(session.redirectUri(), path: "/?code=abc&state=xyz")
+    let response = await rawGET(session.redirectUri(), path: "/?code=abc&state=xyz")
     #expect(response.hasPrefix("HTTP/1.1 200"))
     #expect(!response.contains("Location:"))
     _ = try await waiting.value
@@ -399,7 +353,7 @@ private struct ProxyPresenter: AuthorizationPresenting {
     let (session, presenter) = try await presenterSession({ _ in .refuse }, opened: opened)
     let waiting = Task { try await session.authorize(authorizationUrl: authorizationURL(for: session)) }
     #expect(await eventually { opened.count == 1 })
-    _ = try await rawGET(session.redirectUri(), path: "/?code=abc&state=xyz")
+    _ = await rawGET(session.redirectUri(), path: "/?code=abc&state=xyz")
     _ = try await waiting.value
     await session.release()
     #expect(presenter.dismissals == 0)

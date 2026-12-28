@@ -94,3 +94,18 @@ extension StructuredLocation {
         self.init(title: title, latitude: latitude, longitude: longitude, radius: radius)
     }
 }
+
+// Shared fixtures for the EventKit tests.
+
+/// A fixed instant for fixtures.
+let fixtureStart = Date(timeIntervalSince1970: 1_790_000_000)
+
+/// Parses an ISO 8601 timestamp for fixtures.
+func iso(_ s: String) -> Date { ISO8601DateFormatter().date(from: s)! }
+
+/// A Gregorian calendar in New York, for all-day and daylight-saving cases.
+func newYork() -> Calendar {
+    var c = Calendar(identifier: .gregorian)
+    c.timeZone = TimeZone(identifier: "America/New_York")!
+    return c
+}

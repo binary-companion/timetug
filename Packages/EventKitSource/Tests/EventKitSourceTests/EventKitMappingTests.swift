@@ -5,13 +5,6 @@ import Testing
 import TimeTugKit
 @testable import EventKitSource
 
-private func newYork() -> Calendar {
-    var c = Calendar(identifier: .gregorian)
-    c.timeZone = TimeZone(identifier: "America/New_York")!
-    return c
-}
-private func iso(_ s: String) -> Date { ISO8601DateFormatter().date(from: s)! }
-
 @Test func allDayOneDayEndingAtEndOfDayBecomesExclusiveNextMidnight() {
     let r = EventKitMapping.canonicalAllDay(start: iso("2026-09-18T04:00:00Z"), end: iso("2026-09-19T03:59:59Z"), calendar: newYork())
     #expect(r.start == iso("2026-09-18T04:00:00Z") && r.end == iso("2026-09-19T04:00:00Z"))

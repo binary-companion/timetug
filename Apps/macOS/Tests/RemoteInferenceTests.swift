@@ -106,6 +106,16 @@ final class RemoteInferenceTransportTests: XCTestCase {
         XCTAssertNil(transport.lastIssue, "a success clears it")
     }
 
+    func testEverySendIssueMapsToItsConnectionTestResult() {
+        let mapped: [(RemoteSendIssue, RemoteTestResult)] = [
+            (.noKey, .noKey), (.badKey, .badKey), (.rateLimited, .rateLimited), (.dailyLimit, .dailyLimit),
+            (.offline, .offline), (.timedOut, .timedOut), (.serverError, .providerError),
+        ]
+        for (issue, result) in mapped {
+            XCTAssertEqual(issue.testResult, result)
+        }
+    }
+
     func testTheRateLimitStopsSendingUntilTheMinuteHasPassed() async throws {
         try await keys.set(secret, for: .openAI)
         let clock = Clock()
