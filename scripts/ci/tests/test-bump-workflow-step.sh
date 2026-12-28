@@ -1,127 +1,32 @@
 #!/usr/bin/env bash
-# Tests .github/workflows/bump-dependencies.yml: pins the shape of the workflow (triggers, the job `if`, the
-# library and version plumbing, environment, token scope), runs its "Skip new major versions" step against the
-# real scripts/ci/bump-major-guard.sh and its "Move the pin" step against the real scripts/ci/bump-pin.sh (so
-# the steps must use their current command lines), then runs its "Open the pull request" step against stub
-# `git` and `gh` and asserts which pull requests it opens and closes. Since phase 6 only timetug-shared is
-# bumped; a calendar-connectors dispatch ends with a notice, not a failure. The steps are extracted from the
-# workflow and executed, so the real text is what is tested.
-# BUMP_WORKFLOW points at another copy of the workflow (used to prove that mutated copies fail).
+# Tests the step behaviour of .github/workflows/bump-dependencies.yml (workflow shape is checked only by
+# scripts/ci/tests/check-workflow-contracts.py): runs its "Skip new major versions" step against the real
+# scripts/ci/bump-major-guard.sh and its "Move the pin" step against the real scripts/ci/bump-pin.sh (so the
+# steps must use their current command lines), then runs its "Open the pull request" step against stub `git`
+# and `gh` and asserts which pull requests it opens and closes. Since phase 6 only timetug-shared is bumped; a
+# calendar-connectors dispatch ends with a notice, not a failure. The steps are extracted from the workflow and
+# executed, so the real text is what is tested.
 # PYTHON selects the interpreter that has PyYAML (default python3).
 set -euo pipefail
-ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
-WORKFLOW="${BUMP_WORKFLOW:-$ROOT/.github/workflows/bump-dependencies.yml}"
+# shellcheck source=scripts/dev/test-lib.sh
+source "$(dirname "$0")/../../dev/test-lib.sh"
+WORKFLOW="$ROOT/.github/workflows/bump-dependencies.yml"
 PYTHON="${PYTHON:-python3}"
 for tool in jq perl base64; do
   command -v "$tool" >/dev/null 2>&1 || { echo "FAIL: $tool is required" >&2; exit 2; }
 done
 "$PYTHON" -c 'import yaml' 2>/dev/null || { echo "FAIL: PyYAML is required (pip install -r scripts/ci/requirements-test.txt)" >&2; exit 2; }
-T="$(mktemp -d)"
-trap 'rm -rf "$T"' EXIT
 mkdir -p "$T/bin"
-fail() { echo "FAIL: $*" >&2; exit 1; }
 
-# --- the shape of the workflow, then the two steps extracted ---
+# --- the guard, move and open steps extracted ---
 "$PYTHON" - "$WORKFLOW" "$T/open.sh" "$T/move.sh" "$T/guard.sh" <<'PY'
-import re, sys, yaml
+import sys, yaml
 workflow, open_target, move_target, guard_target = sys.argv[1:]
-raw = open(workflow).read()
-document = yaml.safe_load(raw)
-def check(condition, message):
-    if not condition:
-        sys.exit(f'FAIL: {workflow}: {message}')
-LIBRARIES = ['timetug-shared']  # what a manual dispatch may pick
-PAYLOAD_LIBRARIES = ['calendar-connectors', 'timetug-shared']  # what a dispatch event may carry (the first only ends with a notice)
-triggers = document.get(True, document.get('on'))
-check(isinstance(triggers, dict) and set(triggers) == {'repository_dispatch', 'workflow_dispatch'},
-      'the triggers must be exactly repository_dispatch and workflow_dispatch (never pull_request_target or push)')
-check(triggers['repository_dispatch'] == {'types': ['library-released']},
-      'repository_dispatch must react to exactly the event type library-released')
-inputs = triggers['workflow_dispatch'].get('inputs', {})
-check(set(inputs) == {'library', 'version'}, 'workflow_dispatch must take exactly the inputs library and version')
-check(inputs['library'].get('type') == 'choice' and inputs['library'].get('options') == LIBRARIES
-      and inputs['library'].get('required') is True,
-      'the library input must be a required choice of exactly timetug-shared')
-check(inputs['version'].get('required') is True, 'the version input must be required')
-check(document.get('permissions') == {}, 'the workflow-level permissions must be {}')
-check(document.get('concurrency') == {'group': "bump-${{ github.event.client_payload.library || inputs.library }}",
-                                      'cancel-in-progress': False},
-      'concurrency must be one group per library (bump-<library>) without cancelling')
-check(list(document['jobs']) == ['bump'], 'the workflow must have exactly the job bump')
-job = document['jobs']['bump']
-condition = job.get('if')
-check(condition == "github.event_name == 'workflow_dispatch' || "
-                   "contains(fromJSON('[\"calendar-connectors\",\"timetug-shared\"]'), github.event.client_payload.library)",
-      'the job must run only for a manual dispatch or for a payload library in the two-name allow-list')
-# The `if` is a GitHub expression; evaluate the one shape allowed here for every payload that matters. GitHub's
-# contains() compares strings without case, so a payload library that differs only in case passes the `if` and
-# must be stopped by the step's own validation (tested below).
-shape = re.fullmatch(r"github\.event_name == '(\w+)' \|\| contains\(fromJSON\('(\[[^']*\])'\), "
-                     r"github\.event\.client_payload\.library\)", condition)
-check(shape is not None, 'the job `if` is not the shape this harness can evaluate')
-import json
-allowed = [name.lower() for name in json.loads(shape.group(2))]
-def runs(event_name, library):
-    return event_name == shape.group(1) or (isinstance(library, str) and library.lower() in allowed)
-check(json.loads(shape.group(2)) == PAYLOAD_LIBRARIES, 'the payload allow-list must be exactly calendar-connectors and timetug-shared')
-for library in PAYLOAD_LIBRARIES:
-    check(runs('repository_dispatch', library), f'a payload for {library} must run the job')
-for library in ('other', '', 'timetug', 'calendar-connectors-evil', 'timetug-shared/x', None):
-    check(not runs('repository_dispatch', library), f'a payload with library {library!r} must skip the job')
-check(runs('workflow_dispatch', None), 'a manual dispatch must run the job')
-check(job.get('environment') == 'bump', 'the job must use the bump environment (it holds the bot key)')
-check(job.get('runs-on') == 'ubuntu-latest', 'the job must run on ubuntu-latest')
-check(job.get('permissions') == {'contents': 'read'}, 'the job permissions must be exactly contents: read')
-check(job.get('env') == {'LIBRARY': '${{ github.event.client_payload.library || inputs.library }}',
-                         'VERSION': '${{ github.event.client_payload.version || inputs.version }}'},
-      'the job env must be exactly LIBRARY and VERSION, each from the payload or the input')
-check('continue-on-error' not in job, 'the job must not set continue-on-error')
-steps = job['steps']
-check(len(steps) == 5, 'the job must have exactly five steps: token, checkout, guard, move, open')
-token, checkout, guard, move, open_pr = steps
-check(token.get('id') == 'app' and token.get('uses') == 'actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e',
-      'the first step must be the token step (id app) pinned to the reviewed create-github-app-token SHA')
-check(token.get('with') == {'app-id': '${{ vars.BUMP_APP_ID }}',
-                            'private-key': '${{ secrets.BUMP_APP_PRIVATE_KEY }}',
-                            'owner': '${{ github.repository_owner }}',
-                            'repositories': 'timetug',
-                            'permission-contents': 'write',
-                            'permission-pull-requests': 'write'},
-      'the token step must be scoped to repositories: timetug with exactly permission-contents: write and '
-      'permission-pull-requests: write')
-check(checkout.get('uses') == 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1',
-      'the checkout must be pinned to the reviewed actions/checkout SHA')
-check(checkout.get('with') == {'ref': 'master', 'token': '${{ steps.app.outputs.token }}'},
-      'the checkout must be ref: master with the app token (so the push is made by the bot)')
-check(guard.get('name') == 'Skip new major versions' and guard.get('id') == 'guard'
-      and 'env' not in guard and '${{' not in guard['run']
-      and 'scripts/ci/bump-major-guard.sh "$LIBRARY" "$VERSION"' in guard['run']
-      and 'calendar-connectors)' in guard['run']
-      and '::notice::' in guard['run'] and 'decision=' in guard['run'] and 'continue-on-error' not in guard,
-      'the third step must be the guard (id guard): it ends a calendar-connectors dispatch with a notice, and calls '
-      'bump-major-guard.sh with LIBRARY and VERSION and writes its decision to the step output')
-check('resolved-version' not in raw and 'RECORDED' not in raw and 'Package.resolved' not in raw,
-      'the connector-pin logic (resolved-version.py, Package.resolved, RECORDED) must be gone')
-for gated in (move, open_pr):
-    check(gated.get('if') == "steps.guard.outputs.decision == 'proceed'",
-          f"the step {gated['name']!r} must run only when the guard decided proceed")
-check(move.get('name') == 'Move the pin' and open_pr.get('name') == 'Open the pull request',
-      'the last two steps must be "Move the pin" and "Open the pull request", in that order')
-for step in (move, open_pr):
-    check(step.get('env') == {'GH_TOKEN': '${{ steps.app.outputs.token }}'},
-          f"the step {step['name']!r} env must be exactly GH_TOKEN (the app token)")
-    check('${{' not in step['run'], f"the step {step['name']!r} must not contain ${{{{ }}}} (values reach it through env)")
-    check('continue-on-error' not in step, f"the step {step['name']!r} must not set continue-on-error")
-    check(not re.search(r'gh\s+pr\s+merge|--auto\b|--admin\b|--label|--add-label|/merge\b|gh\s+workflow\s+run', step['run']),
-          f"the step {step['name']!r} must never merge, auto-merge, label or start workflows (a new bump is a patch by default)")
-for line in raw.splitlines():
-    uses = re.match(r'\s*(?:-\s*)?uses:\s*(\S+)(.*)', line)
-    if uses:
-        check(re.fullmatch(r'[\w./-]+@[0-9a-f]{40}', uses.group(1)) and re.match(r'\s*# v\d+\s*$', uses.group(2)),
-              f'every action must be pinned by commit SHA with the tag in a comment: {line.strip()}')
-check('refs/pull' not in raw and 'pull_request' not in raw, 'the workflow must not mention pull_request triggers')
-open(open_target, 'w').write(open_pr['run'])
-open(move_target, 'w').write(move['run'])
+steps = yaml.safe_load(open(workflow))['jobs']['bump']['steps']
+by_name = {step.get('name'): step for step in steps}
+guard = next(step for step in steps if step.get('id') == 'guard')
+open(open_target, 'w').write(by_name['Open the pull request']['run'])
+open(move_target, 'w').write(by_name['Move the pin']['run'])
 open(guard_target, 'w').write(guard['run'])
 PY
 
@@ -184,7 +89,7 @@ TS=TimeTugShared
 fresh_tree() {
   rm -rf "$T/move"
   mkdir -p "$T/move/scripts/ci" "$T/move/Apps/macOS"
-  cp "$ROOT/scripts/ci/bump-pin.sh" "$ROOT/scripts/ci/bump-major-guard.sh" "$T/move/scripts/ci/"
+  cp "$ROOT/scripts/ci/bump-pin.sh" "$ROOT/scripts/ci/bump-major-guard.sh" "$ROOT/scripts/ci/library-pin.sh" "$T/move/scripts/ci/"
   cp "$ROOT/Apps/macOS/project.yml" "$T/move/Apps/macOS/"
   set_pin "$T/move/Apps/macOS/project.yml" $TS "$1"
   [ "$(pin_in "$T/move/Apps/macOS/project.yml" $TS)" = "$1" ] || fail "fixture: shared pin is not $1"

@@ -9,6 +9,8 @@
 # here when missing) and asserts the icon positions and window size match dmg/settings.py.
 # Always detaches on exit. Runs locally and in CI, no secrets needed.
 set -euo pipefail
+# shellcheck source=scripts/release/dmg-venv.sh
+source "$(dirname "$0")/dmg-venv.sh"
 
 dmg="${1:-}"
 [ -n "$dmg" ] && [ -f "$dmg" ] || { echo "usage: $0 <path-to.dmg>" >&2; exit 2; }
@@ -16,13 +18,7 @@ cd "$(dirname "$0")/../.."
 BUILD_DIR="${BUILD_DIR:-build}"
 DMG_DIR="scripts/release/dmg"
 
-venv="$BUILD_DIR/dmg-venv"
-if [ ! -x "$venv/bin/python" ] || ! "$venv/bin/python" -c 'import ds_store' 2>/dev/null; then
-  rm -rf "$venv"
-  python3 -m venv "$venv"
-  "$venv/bin/pip" install --quiet --disable-pip-version-check -r "$DMG_DIR/requirements.txt"
-  cp "$DMG_DIR/requirements.txt" "$venv/requirements.installed"
-fi
+venv="$(ensure_dmg_venv "$BUILD_DIR/dmg-venv" "$DMG_DIR/requirements.txt")"
 
 mnt="$(mktemp -d)"
 attached=0

@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Tests affected-tests.sh in a throwaway repo built from this repo's real manifests.
 set -euo pipefail
-cd "$(dirname "$0")/../../.."
-T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
-fail() { echo "FAIL: $*" >&2; exit 1; }
+# shellcheck source=scripts/dev/test-lib.sh
+source "$(dirname "$0")/../../dev/test-lib.sh"
+cd "$ROOT"
 g() { git -C "$T" -c user.name=t -c user.email=t@t "$@"; }
 
 mkdir -p "$T/scripts/dev" "$T/Apps/macOS/Sources" "$T/scripts/ci/tests" "$T/scripts/release/tests" "$T/docs"

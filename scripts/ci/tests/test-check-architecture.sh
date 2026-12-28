@@ -2,10 +2,9 @@
 # Tests check-architecture.sh: a clean fixture passes and each rule catches its violation. (The real repository
 # is checked by the architecture job itself; during the phase 6 cutover its sources still import the old modules.)
 set -euo pipefail
-cd "$(dirname "$0")/../../.."
-S="$PWD/scripts/ci/check-architecture.sh"
-T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
-fail() { echo "FAIL: $*" >&2; exit 1; }
+# shellcheck source=scripts/dev/test-lib.sh
+source "$(dirname "$0")/../../dev/test-lib.sh"
+S="$ROOT/scripts/ci/check-architecture.sh"
 
 # A minimal repo shaped like this one that follows every rule.
 pkg() { # pkg <name> <dependencies: ../Local paths or https URLs...>

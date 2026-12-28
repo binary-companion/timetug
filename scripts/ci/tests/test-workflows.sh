@@ -1,14 +1,17 @@
 #!/usr/bin/env bash
 # Loads every .github/workflows/*.yml and runs `bash -n` on each `run:` block.
-# Includes a negative check proving that a broken workflow is rejected.
+# Includes a negative check proving that a broken workflow is rejected. Workflow structure rules live in
+# scripts/ci/tests/check-workflow-contracts.py; its mutation checks stay here to prove the rules reject each way
+# of widening the bump workflow.
 set -euo pipefail
-cd "$(dirname "$0")/../../.."
+# shellcheck source=scripts/dev/test-lib.sh
+source "$(dirname "$0")/../../dev/test-lib.sh"
+cd "$ROOT"
 if ! python3 -c 'import yaml' 2>/dev/null; then
   echo "FAIL: PyYAML is required (pip install -r scripts/ci/requirements-test.txt)" >&2
   exit 2
 fi
-CHECK="$(mktemp)"; TMP="$(mktemp -d)"
-trap 'rm -f "$CHECK"; rm -rf "$TMP"' EXIT
+CHECK="$T/check.py"; TMP="$T/work"; mkdir -p "$TMP"
 cat > "$CHECK" <<'PY'
 import re, subprocess, sys, yaml
 bad = 0
@@ -31,20 +34,13 @@ for path in sys.argv[1:]:
                 print(f"FAIL {path} job {jname} step {step.get('name', i)}: {r.stderr.strip()}"); bad += 1
 sys.exit(1 if bad else 0)
 PY
-python3 "$CHECK" .github/workflows/*.yml || { echo "FAIL: workflows invalid" >&2; exit 1; }
+python3 "$CHECK" .github/workflows/*.yml || fail "workflows invalid"
 # Negative checks: a broken run block and broken yaml must both be rejected.
 printf 'jobs:\n  j:\n    steps:\n      - run: |\n          if then fi (\n' > "$TMP/bad-run.yml"
 printf 'jobs: [unclosed\n' > "$TMP/bad-yaml.yml"
-python3 "$CHECK" "$TMP/bad-run.yml" >/dev/null && { echo "FAIL: broken run block accepted" >&2; exit 1; }
-python3 "$CHECK" "$TMP/bad-yaml.yml" >/dev/null && { echo "FAIL: broken yaml accepted" >&2; exit 1; }
-# The OAuth secrets belong to the privileged build workflows only, never to PR CI.
-for w in beta release; do
-  for s in GOOGLE_OAUTH_CLIENT_ID GOOGLE_OAUTH_CLIENT_SECRET MICROSOFT_OAUTH_CLIENT_ID; do
-    grep -q "secrets\.$s" ".github/workflows/$w.yml" || { echo "FAIL: $w.yml does not reference secrets.$s" >&2; exit 1; }
-  done
-done
-if grep -q "GOOGLE_OAUTH\|MICROSOFT_OAUTH" .github/workflows/ci.yml; then echo "FAIL: ci.yml must not reference the OAuth secrets" >&2; exit 1; fi
-python3 scripts/ci/tests/check-workflow-contracts.py
+python3 "$CHECK" "$TMP/bad-run.yml" >/dev/null && fail "broken run block accepted"
+python3 "$CHECK" "$TMP/bad-yaml.yml" >/dev/null && fail "broken yaml accepted"
+python3 scripts/ci/tests/check-workflow-contracts.py || fail "workflow contracts failed"
 # The contracts of the bump workflow must reject each way of widening it: a tree whose copy is mutated fails.
 mkdir -p "$TMP/contracts/.github" "$TMP/contracts/Packages"
 cp -R .github/workflows "$TMP/contracts/.github/workflows"
@@ -61,11 +57,11 @@ assert old in text, "mutation target not found: " + old
 open(path, "w").write(text.replace(old, new, 1))
 ' "$BUMP" "$2" "$3"
   if WORKFLOW_CONTRACTS_ROOT="$TMP/contracts" python3 scripts/ci/tests/check-workflow-contracts.py >/dev/null 2>&1; then
-    echo "FAIL: contracts accepted a bump workflow that $1" >&2; exit 1
+    fail "contracts accepted a bump workflow that $1"
   fi
 }
 WORKFLOW_CONTRACTS_ROOT="$TMP/contracts" python3 scripts/ci/tests/check-workflow-contracts.py >/dev/null ||
-  { echo "FAIL: contracts rejected an unmodified copy of the workflows" >&2; exit 1; }
+  fail "contracts rejected an unmodified copy of the workflows"
 contracts_reject 'reacts to another event type' 'types: [library-released]' 'types: [library-released, other]'
 contracts_reject 'is scoped to another repository' 'repositories: timetug
 ' 'repositories: timetug,timetug-shared

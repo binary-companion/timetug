@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
-cd "$(dirname "$0")/../../.."
-T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
+# shellcheck source=scripts/dev/test-lib.sh
+source "$(dirname "$0")/../../dev/test-lib.sh"
+cd "$ROOT"
 export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
 git init -q --bare "$T/remote.git"
-fail() { echo "FAIL: $*" >&2; exit 1; }
 
 echo "=== Test 1: Basic publish with pruning ===" >&2
 pub() { # pub <version> [channel]

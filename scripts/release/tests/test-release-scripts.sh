@@ -1,9 +1,8 @@
 #!/usr/bin/env bash
 # Tests release-state.sh and upload-release-assets.sh against a fake `gh` on PATH.
 set -euo pipefail
-ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
-T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
-fail() { echo "FAIL: $*" >&2; exit 1; }
+# shellcheck source=scripts/dev/test-lib.sh
+source "$(dirname "$0")/../../dev/test-lib.sh"
 
 mkdir "$T/bin"
 cat > "$T/bin/gh" <<'STUB'

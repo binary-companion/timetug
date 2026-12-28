@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Tests scripts/ci/beta-needed.py (does a commit change anything the app is built from, compared with the last
-# published beta?) against throwaway repositories, and that beta.yml obeys its answer.
+# published beta?) against throwaway repositories. beta.yml's use of its answer is checked by
+# scripts/ci/tests/check-workflow-contracts.py.
 set -euo pipefail
-cd "$(dirname "$0")/../../.."
-ROOT="$PWD"
-T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
-fail() { echo "FAIL: $*" >&2; exit 1; }
+# shellcheck source=scripts/dev/test-lib.sh
+source "$(dirname "$0")/../../dev/test-lib.sh"
+cd "$ROOT"
 export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
 export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@example.com GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@example.com
 
@@ -53,10 +53,4 @@ new_repo; change Apps/macOS/Sources/Old.swift; beta 20260101000000
 mkdir -p "$R/docs"; git -C "$R" mv Apps/macOS/Sources/Old.swift docs/old.swift; git -C "$R" commit -q -m mv
 expect "rename out of the app" build
 
-# The workflow runs the script, and a "skip" turns signing (and so every later step) off.
-grep -q 'python3 scripts/ci/beta-needed.py "$HEAD_SHA"' .github/workflows/beta.yml ||
-  fail "beta.yml does not run beta-needed.py"
-grep -q 'APP_CHANGED: ${{ steps.changes.outputs.build }}' .github/workflows/beta.yml ||
-  fail "beta.yml does not pass the answer to the signing gate"
-grep -q '\[ "$APP_CHANGED" != true \]' .github/workflows/beta.yml || fail "beta.yml does not stop on an unchanged app"
 echo PASS

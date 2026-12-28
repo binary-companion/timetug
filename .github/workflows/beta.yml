@@ -119,18 +119,7 @@ jobs:
         env:
           SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
         run: |
-          ZIP="dist/TimeTug-${APP_VERSION}.zip"
-          scripts/release/make-update-zip.sh dist/TimeTug.app "$ZIP"
-          BIN="$(scripts/release/fetch-sparkle-tools.sh "$RUNNER_TEMP/sparkle")"
-          KEY="$RUNNER_TEMP/sparkle.key"; umask 077
-          trap 'rm -f "$KEY"' EXIT
-          printf '%s' "$SPARKLE_PRIVATE_KEY" > "$KEY"
-          SIG="$("$BIN/sign_update" --ed-key-file "$KEY" "$ZIP")"; rm -f "$KEY"
-          SIG_VALUE="$(sed -n 's/.*sparkle:edSignature="\([^"]*\)".*/\1/p' <<<"$SIG")"
-          [ -n "$SIG_VALUE" ] || { echo "::error::could not read edSignature from sign_update output"; exit 1; }
-          echo "SIGNATURE=$SIG_VALUE" >> "$GITHUB_ENV"
-          echo "LENGTH=$(stat -f%z "$ZIP")" >> "$GITHUB_ENV"
-          echo "ZIP=$ZIP" >> "$GITHUB_ENV"
+          scripts/release/sign-update.sh dist/TimeTug.app "dist/TimeTug-${APP_VERSION}.zip" >> "$GITHUB_ENV"
       - name: Create and publish the prerelease
         if: steps.signing.outputs.go == 'true'
         env:
@@ -152,10 +141,8 @@ jobs:
         run: |
           TAG="beta-${BUILD_NUMBER}"
           URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/$(basename "$ZIP")"
-          BODY="$(gh api "repos/${GITHUB_REPOSITORY}/releases/tags/${TAG}" --jq .body)"
           NOTES_FILE="$RUNNER_TEMP/notes.html"
-          jq -n --arg text "$BODY" --arg repo "$GITHUB_REPOSITORY" '{text:$text,mode:"gfm",context:$repo}' \
-            | gh api /markdown --input - | python3 scripts/release/wrap-notes-html.py > "$NOTES_FILE"
+          scripts/release/release-notes-html.sh "$TAG" "$NOTES_FILE"
           git config --global user.name "github-actions[bot]"
           git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
           PRUNED="$(scripts/release/publish-appcast.sh "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" \

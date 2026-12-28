@@ -1,10 +1,8 @@
 #!/usr/bin/env bash
 # Tests scripts/ci/bump-pin.sh in throwaway trees. Needs PyYAML on PATH (check-shared-pins.py reads project.yml).
 set -euo pipefail
-cd "$(dirname "$0")/../../.."
-ROOT="$PWD"
-T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
-fail() { echo "FAIL: $*" >&2; exit 1; }
+# shellcheck source=scripts/dev/test-lib.sh
+source "$(dirname "$0")/../../dev/test-lib.sh"
 S="$ROOT/scripts/ci/bump-pin.sh"
 CHECK="$ROOT/scripts/ci/check-shared-pins.py"
 ORG=https://github.com/binary-companion

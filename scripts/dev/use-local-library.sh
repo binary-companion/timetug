@@ -20,6 +20,8 @@
 #     when any of them has changed since the override, so work done in them meanwhile is not lost silently;
 #     review the files, or pass --force to restore the backup over them anyway.
 set -euo pipefail
+# shellcheck source=scripts/ci/library-pin.sh
+source "$(dirname "$0")/../ci/library-pin.sh"
 cd "$(dirname "$0")/../.."
 BACKUP=build/local-library-backup
 HASHES="$BACKUP/after.sha256"
@@ -35,14 +37,12 @@ usage() {
 # The project.yml package key of a library (the same table as scripts/ci/check-shared-pins.py); empty when the
 # argument is not a shared library.
 key_of() {
-  case "$1" in
-    timetug-shared) echo TimeTugShared ;;
-  esac
+  library_pin_key "$1" || true
 }
 
 # calendar-connectors was a library of its own until phase 6; refuse it with the reason rather than as unknown.
 refuse_retired() {
-  [ "$1" = calendar-connectors ] || return 0
+  is_retired_library "$1" || return 0
   echo "calendar-connectors is no longer a library the Mac app uses (phase 6 of the Rust program): it comes" >&2
   echo "inside timetug-shared. Use: $0 timetug-shared <path-to-a-timetug-shared-checkout>" >&2
   exit 2
@@ -114,9 +114,8 @@ override() {
   fi
   export LIBRARY="$library" KEY="$key"
   # Without the library's pin in project.yml the redirect below would silently do nothing there.
-  perl -0ne 'exit(m{^[ \t]+\Q$ENV{KEY}\E:\n[ \t]+url: [^\n]*/\Q$ENV{LIBRARY}\E\n[ \t]+exactVersion: [0-9.]+}m ? 0 : 1)' \
-    Apps/macOS/project.yml || {
-    echo "Apps/macOS/project.yml has no $key pin with the url of $library; nothing to redirect" >&2; exit 2; }
+  [ -n "$(read_pin "$LIBRARY_PIN_PROJECT" "$key" "$(library_pin_url "$library")")" ] || {
+    echo "$LIBRARY_PIN_PROJECT has no $key pin with the url of $library; nothing to redirect" >&2; exit 2; }
   rel="$(python3 -c 'import os, sys; print(os.path.relpath(sys.argv[1], sys.argv[2]))' "$abs" Apps/macOS)"
   for f in "${FILES[@]}"; do mkdir -p "$BACKUP/$(dirname "$f")"; cp "$f" "$BACKUP/$f"; done
   export ABS="$abs" REL="$rel"

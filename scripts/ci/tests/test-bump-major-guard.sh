@@ -2,10 +2,9 @@
 # Tests scripts/ci/bump-major-guard.sh in a throwaway tree whose project.yml pins TimeTugShared at 2.1.1 (the
 # Rust-engine major the Mac app adopted in phase 6). The guard prints proceed or skip (exit 0), or exits 2 for a bad argument.
 set -euo pipefail
-cd "$(dirname "$0")/../../.."
-G="$PWD/scripts/ci/bump-major-guard.sh"
-T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
-fail() { echo "FAIL: $*" >&2; exit 1; }
+# shellcheck source=scripts/dev/test-lib.sh
+source "$(dirname "$0")/../../dev/test-lib.sh"
+G="$ROOT/scripts/ci/bump-major-guard.sh"
 ORG=https://github.com/binary-companion
 mkdir -p "$T/Apps/macOS"
 printf 'packages:\n  TimeTugShared:\n    url: %s/timetug-shared\n    exactVersion: 2.1.1\n' "$ORG" > "$T/Apps/macOS/project.yml"

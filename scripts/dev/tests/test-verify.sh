@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
-ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
-T="$(mktemp -d)"
-trap 'rm -rf "$T"' EXIT
-mkdir -p "$T/repo/scripts/dev" "$T/repo/scripts/ci/tests" "$T/repo/scripts/release/tests" "$T/repo/site/tests" "$T/bin"
+# shellcheck source=scripts/dev/test-lib.sh
+source "$(dirname "$0")/../../dev/test-lib.sh"
+mkdir -p "$T/repo/scripts/dev" "$T/repo/scripts/ci/tests" "$T/repo/scripts/release/tests" \
+  "$T/repo/scripts/dev/tests" "$T/repo/scripts/other/tests" "$T/repo/site/tests" "$T/bin"
 cp "$ROOT/scripts/dev/verify.sh" "$T/repo/scripts/dev/verify.sh"
 cat > "$T/repo/scripts/dev/tests-placeholder" <<'SCRIPT'
 #!/usr/bin/env bash
@@ -27,6 +27,11 @@ cat > "$T/repo/scripts/ci/tests/test-dummy.sh" <<'SCRIPT'
 exit 0
 SCRIPT
 cp "$T/repo/scripts/ci/tests/test-dummy.sh" "$T/repo/scripts/release/tests/test-dummy.sh"
+# Any scripts/*/tests/test-*.sh file is discovered, not just the listed areas.
+cat > "$T/repo/scripts/other/tests/test-discovery.sh" <<'SCRIPT'
+#!/usr/bin/env bash
+echo "ran test-discovery.sh" >> "$VERIFY_CALLS"
+SCRIPT
 # Records that verify.sh ran it (the stubbed python3 and swift record their own calls).
 cat > "$T/repo/scripts/dev/tests/test-use-local-library.sh" <<'SCRIPT'
 #!/usr/bin/env bash
@@ -41,7 +46,6 @@ printf 'build/\n' > .gitignore
 git add .
 git commit -qm base
 export VERIFY_CALLS="$T/calls" PATH="$T/bin:$PATH"
-fail() { echo "FAIL: $*" >&2; exit 1; }
 run_mode() { : > "$VERIFY_CALLS"; scripts/dev/verify.sh "$@" >/dev/null; }
 # The packages mode tests the three local packages: the adapters and the inference package.
 run_mode packages
@@ -67,6 +71,7 @@ done
 for mode in release-tools all; do
   run_mode "$mode"
   grep -q 'ran test-use-local-library.sh' "$VERIFY_CALLS" || fail "mode $mode omitted test-use-local-library.sh"
+  grep -q 'ran test-discovery.sh' "$VERIFY_CALLS" || fail "mode $mode omitted a test from another scripts area"
   if grep -q 'resolved_version\|use-local-connectors' "$VERIFY_CALLS"; then fail "mode $mode still runs a removed script test"; fi
 done
 run_mode packages
