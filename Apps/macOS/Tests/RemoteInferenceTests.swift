@@ -106,6 +106,23 @@ final class RemoteInferenceTransportTests: XCTestCase {
         XCTAssertNil(transport.lastIssue, "a success clears it")
     }
 
+    func testACancelledRequestLeavesTheLastIssueAlone() async throws {
+        try await keys.set(secret, for: .openAI)
+        let transport = transport()
+        http.answer(429, "")
+        _ = await transport.send(request: request())
+        XCTAssertEqual(transport.lastIssue, .rateLimited, "the control: there is an issue to keep")
+        http.hang = true
+        let request = request()
+        let task = Task { await transport.send(request: request) }
+        let asked = await eventually { [http] in http.requests.count == 2 }
+        XCTAssertTrue(asked)
+        task.cancel()
+        let reply = await task.value
+        XCTAssertEqual(reply, .failed)
+        XCTAssertEqual(transport.lastIssue, .rateLimited)
+    }
+
     func testEverySendIssueMapsToItsConnectionTestResult() {
         let mapped: [(RemoteSendIssue, RemoteTestResult)] = [
             (.noKey, .noKey), (.badKey, .badKey), (.rateLimited, .rateLimited), (.dailyLimit, .dailyLimit),
