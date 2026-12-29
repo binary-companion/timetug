@@ -48,9 +48,9 @@ final class RemoteUsageLimiter: @unchecked Sendable {
 /// Sends one provider's requests: only to that provider's address, with the key attached here and nowhere else. It logs
 /// nothing.
 final class RemoteInferenceTransport: RemoteTransport, @unchecked Sendable {
-    /// Inside the engine's 30 second deadline.
-    private static let timeout: TimeInterval = 25
-    private static let largestReply = 1_000_000
+    /// The whole exchange, inside the engine's 30 second deadline.
+    static let timeout: TimeInterval = 25
+    static let largestReply = 1_000_000
 
     private let kind: RemoteProviderKind
     private let keys: RemoteKeyStore
@@ -71,7 +71,10 @@ final class RemoteInferenceTransport: RemoteTransport, @unchecked Sendable {
 
     func send(request: RemoteRequest) async -> RemoteReply {
         guard request.url == kind.endpoint, let url = URL(string: kind.endpoint) else { return finish(.serverError, .failed) }
-        guard let key = await keys.key(for: kind) else { return finish(.noKey, .failed) }
+        let stored = await keys.key(for: kind)
+        // A request the engine has dropped reports nothing: the last issue stays.
+        if Task.isCancelled { return .failed }
+        guard let key = stored else { return finish(.noKey, .failed) }
         if let refusal = limiter.refusal() { return finish(refusal, .failed) }
 
         var outgoing = URLRequest(url: url, timeoutInterval: Self.timeout)
@@ -82,7 +85,7 @@ final class RemoteInferenceTransport: RemoteTransport, @unchecked Sendable {
         outgoing.httpBody = request.body
         do {
             let (data, response) = try await http(outgoing)
-            guard data.count <= Self.largestReply else { return finish(.serverError, .failed) }
+            if Task.isCancelled { return .failed }
             let status = response.statusCode
             let issue: RemoteSendIssue? = switch status {
             case 200..<300: nil
@@ -91,15 +94,14 @@ final class RemoteInferenceTransport: RemoteTransport, @unchecked Sendable {
             default: .serverError
             }
             return finish(issue, .response(status: UInt16(clamping: status), body: data))
-        } catch let error as URLError {
-            switch error.code {
+        } catch {
+            if Task.isCancelled { return .failed }
+            switch (error as? URLError)?.code {
             case .timedOut: return finish(.timedOut, .failed)
             case .notConnectedToInternet, .cannotFindHost, .cannotConnectToHost, .dnsLookupFailed, .networkConnectionLost:
                 return finish(.offline, .unavailable)
             default: return finish(.serverError, .failed)
             }
-        } catch {
-            return finish(.serverError, .failed)
         }
     }
 
@@ -114,11 +116,28 @@ final class RemoteInferenceTransport: RemoteTransport, @unchecked Sendable {
                         newRequest request: URLRequest) async -> URLRequest? { nil }
     }
 
-    private static let session = URLSession(configuration: .ephemeral, delegate: NoRedirects(), delegateQueue: nil)
+    static let urlSession: RemoteHTTP = exchange()
 
-    static let urlSession: RemoteHTTP = { request in
-        let (data, response) = try await session.data(for: request)
-        guard let http = response as? HTTPURLResponse else { throw URLError(.badServerResponse) }
-        return (data, http)
+    /// The real exchange. The limits are parameters so tests can reach them quickly.
+    static func exchange(timeout: TimeInterval = RemoteInferenceTransport.timeout,
+                         largestReply: Int = RemoteInferenceTransport.largestReply) -> RemoteHTTP {
+        let configuration = URLSessionConfiguration.ephemeral
+        // A request's own timeout only limits silence; this one limits the whole exchange.
+        configuration.timeoutIntervalForResource = timeout
+        let session = URLSession(configuration: configuration, delegate: NoRedirects(), delegateQueue: nil)
+        return { request in
+            let (bytes, response) = try await session.bytes(for: request)
+            guard let http = response as? HTTPURLResponse else { throw URLError(.badServerResponse) }
+            // These bytes are already decompressed, so a compressed reply counts at its full size.
+            var data = Data()
+            for try await byte in bytes {
+                guard data.count < largestReply else {
+                    bytes.task.cancel()
+                    throw URLError(.dataLengthExceedsMaximum)
+                }
+                data.append(byte)
+            }
+            return (data, http)
+        }
     }
 }
