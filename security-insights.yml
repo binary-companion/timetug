@@ -1,0 +1,58 @@
+header:
+  schema-version: 2.2.0
+  last-updated: '2026-12-29'
+  last-reviewed: '2026-12-29'
+  url: https://github.com/binary-companion/timetug
+  comment: |
+    Security information for the timetug repository.
+
+project:
+  name: TimeTug
+  homepage: https://timetug.binarycompanion.com
+  administrators:
+    - name: Scott O'Bryan
+      affiliation: Binary Companion LLC
+      email: sobryan@binarycompanion.com
+      social: https://github.com/darkarena1
+      primary: true
+  repositories:
+    - name: timetug
+      url: https://github.com/binary-companion/timetug
+      comment: |
+        The TimeTug menu bar app for macOS.
+  vulnerability-reporting:
+    reports-accepted: true
+    bug-bounty-available: false
+    policy: https://github.com/binary-companion/timetug/blob/master/SECURITY.md
+    contact:
+      name: Scott O'Bryan
+      affiliation: Binary Companion LLC
+      email: sobryan@binarycompanion.com
+      primary: true
+  documentation:
+    detailed-guide: https://github.com/binary-companion/timetug/blob/master/README.md
+    code-of-conduct: https://github.com/binary-companion/timetug/blob/master/CODE_OF_CONDUCT.md
+
+repository:
+  url: https://github.com/binary-companion/timetug
+  status: active
+  accepts-change-request: true
+  accepts-automated-change-request: true
+  core-team:
+    - name: Scott O'Bryan
+      affiliation: Binary Companion LLC
+      email: sobryan@binarycompanion.com
+      social: https://github.com/darkarena1
+      primary: true
+  license:
+    url: https://github.com/binary-companion/timetug/blob/master/LICENSE
+    expression: NOASSERTION
+  documentation:
+    contributing-guide: https://github.com/binary-companion/timetug/blob/master/CONTRIBUTING.md
+    security-policy: https://github.com/binary-companion/timetug/blob/master/SECURITY.md
+  security:
+    assessments:
+      self:
+        comment: |
+          Self-assessment completed on 2026-12-29. See docs/security-assessment.md for scope,
+          findings and open items.

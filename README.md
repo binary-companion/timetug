@@ -91,9 +91,9 @@ The portable engine (calendar logic, merge rules, takeovers; Rust, in the [timet
 See `docs/architecture.md`. Agents and contributors: read `AGENTS.md`.
 
 ## Third-party
-Uses KeyboardShortcuts by Sindre Sorhus (MIT), the `calendar-connectors` library by Binary Companion LLC (MIT) and the `timetug-shared` package by Binary Companion LLC (MIT with the Commons Clause).
+Uses KeyboardShortcuts by Sindre Sorhus (MIT), the `calendar-connectors` library by Binary Companion LLC (MIT) and the `timetug-shared` package by Binary Companion LLC. The pinned `timetug-shared` 3.4.0 release is MIT with the Commons Clause; new `timetug-shared` releases use Apache-2.0 with a NOTICE file. See that repository's `LICENSE` and `NOTICE` for the exact terms of the version in use.
 From the Rust engine release (phase 6 of the Rust engine program) the app also links the UniFFI runtime crates (`uniffi`, 0.32.2 and later), which are under the Mozilla Public License 2.0, through the `TimeTugEngineFFI` XCFramework, together with the permissively licensed Rust crates listed in that package's `THIRD-PARTY-NOTICES.md`. The licence was accepted on 2026-11-15; the crates are used unmodified, their source is at https://github.com/mozilla/uniffi-rs, and what the licence requires is in [`docs/licensing.md` of timetug-shared](https://github.com/binary-companion/timetug-shared/blob/main/docs/licensing.md). The MPL-2.0 covers only those crates' files, not this app.
-The built app carries these notices: `TimeTug.app/Contents/Resources/Licenses/` holds `TimeTugEngine-THIRD-PARTY-NOTICES.md` (every crate in the engine, with licence texts), `TimeTugEngine-LICENSE` and `KeyboardShortcuts-LICENSE`, copied from the packages at build time (the build fails without them), and the About window and Settings > General > About have a "Third-party notices" link that shows them.
+The built app carries these notices: `TimeTug.app/Contents/Resources/Licenses/` holds `TimeTugEngine-THIRD-PARTY-NOTICES.md` (every crate in the engine, with licence texts), `TimeTugEngine-LICENSE`, `KeyboardShortcuts-LICENSE` and, when the engine package supplies one, `TimeTugEngine-NOTICE`, copied from the packages at build time (the build fails when a required file is missing), and the About window and Settings > General > About have a "Third-party notices" link that shows them.
 
 ## Status
 Early development.
@@ -109,3 +109,11 @@ a paid product or service. This is not an OSI-approved open source license.
 The brand artwork is ALL RIGHTS RESERVED and is not covered by the source code license: the `artwork/`
 directory and the artwork-derived images in `Apps/macOS/Resources/Assets.xcassets` (app icon, menu bar icons,
 logo lockups, hero images). Please ask before reuse; see [artwork/LICENSE.md](artwork/LICENSE.md).
+
+## Support, governance and security
+- [SUPPORT.md](SUPPORT.md) - supported releases and how to get help.
+- [GOVERNANCE.md](GOVERNANCE.md) - roles, responsibilities and access review.
+- [SECURITY.md](SECURITY.md) - how to report vulnerabilities and security policies.
+- [docs/release-verification.md](docs/release-verification.md) - how to verify release hashes, signatures and SBOMs.
+- [docs/vulnerability-management.md](docs/vulnerability-management.md) - SCA/SAST policy and remediation deadlines.
+- [docs/dependency-management.md](docs/dependency-management.md), [docs/secrets-management.md](docs/secrets-management.md) and [docs/threat-model.md](docs/threat-model.md) - dependency, secret and threat-model documentation.
