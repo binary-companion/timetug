@@ -1,6 +1,6 @@
 # GitHub Actions pins
 
-Resolved from each action's official GitHub tag ref on 2026-09-26 with `gh api repos/OWNER/REPO/git/ref/tags/TAG --jq '.object.sha'`. Workflow `uses` entries retain the selected tag as a comment. Dependabot's `github-actions` weekly updates remain configured in `.github/dependabot.yml`.
+Resolved from each action's official GitHub tag ref (initially 2026-09-26, with the security and SBOM actions added 2026-12-29) with `gh api repos/OWNER/REPO/git/ref/tags/TAG --jq '.object.sha'`. Workflow `uses` entries retain the selected tag as a comment. Dependabot's `github-actions` weekly updates remain configured in `.github/dependabot.yml`.
 
 | Action | Selected tag | Verified commit |
 |---|---|---|
@@ -11,4 +11,4 @@ Resolved from each action's official GitHub tag ref on 2026-09-26 with `gh api r
 | `google-github-actions/auth` | `v3` | `7c6bc770dae815cd3e89ee6cdf493a5fab2cc093` |
 | `actions/create-github-app-token` | `v3` | `acaece7d8da19e4b5d04e168913c70a76932682e` |
 
-These are frozen commits, so release updates require an explicit pin change. The Google auth action runs only on the merge workflow, which signs in with Workload Identity Federation and holds no stored key. `actions/create-github-app-token` runs only in `bump-dependencies.yml`, inside the `bump` environment, to mint a short-lived `timetug-bot` token. `firebase-tools` is pinned in that workflow's `npx` line; bump it by hand. The PR website workflow has no deployment credentials.
+The SBOM and signing tools run as pinned command-line downloads in the release and beta workflows: `anchore/syft` v1.58.0 (checksum from the published `syft_1.58.0_checksums.txt`) and `sigstore/cosign` v3.1.7 (checksum from `cosign_checksums.txt`). The SCA and SAST checks in `.github/workflows/security.yml` run `ghcr.io/google/osv-scanner-action:v2.8.1` and `semgrep/semgrep:1.190.0` by image digest. These are frozen pins, so updates require an explicit change. The Google auth action runs only on the merge workflow, which signs in with Workload Identity Federation and holds no stored key. `actions/create-github-app-token` runs only in `bump-dependencies.yml`, inside the `bump` environment, to mint a short-lived `timetug-bot` token. `firebase-tools` is pinned in that workflow's `npx` line; bump it by hand. The PR website workflow has no deployment credentials.

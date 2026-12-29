@@ -1,0 +1,15 @@
+{
+  "originHash" : "ea71291affe8624e94a4707c7af7d0dcf5163cc5b33fde722d4d649d09994290",
+  "pins" : [
+    {
+      "identity" : "timetug-shared",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/binary-companion/timetug-shared",
+      "state" : {
+        "revision" : "dd2db4b865e7594c9c00b4a1b7c376af63d7fa4d",
+        "version" : "3.4.0"
+      }
+    }
+  ],
+  "version" : 3
+}

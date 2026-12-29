@@ -27,8 +27,16 @@ mk ok
 run ok >/dev/null 2>&1 || fail "present files should succeed"
 [ "$(cat "$(OUT ok)/TimeTugEngine-THIRD-PARTY-NOTICES.md")" = engine-notices ] || fail "engine notices not copied"
 [ "$(cat "$(OUT ok)/TimeTugEngine-LICENSE")" = engine-licence ] || fail "engine licence not copied"
+[ ! -e "$(OUT ok)/TimeTugEngine-NOTICE" ] || fail "NOTICE should be absent when the engine has none"
 [ "$(cat "$(OUT ok)/KeyboardShortcuts-LICENSE")" = ks-licence ] || fail "KeyboardShortcuts licence not copied"
 run ok >/dev/null 2>&1 || fail "second run (idempotent) should succeed"
+
+# An engine release with a NOTICE file (Apache-2.0) copies it too.
+mk notice
+mkdir -p "$T/notice/SourcePackages/artifacts/timetug-shared/TimeTugEngineFFI/TimeTugEngineFFI.xcframework"
+echo engine-notice > "$T/notice/SourcePackages/artifacts/timetug-shared/TimeTugEngineFFI/TimeTugEngineFFI.xcframework/NOTICE"
+run notice >/dev/null 2>&1 || fail "present NOTICE should succeed"
+[ "$(cat "$(OUT notice)/TimeTugEngine-NOTICE")" = engine-notice ] || fail "engine NOTICE not copied"
 
 # Archive builds put BUILD_DIR deeper under Build/Intermediates.noindex.
 mk arch

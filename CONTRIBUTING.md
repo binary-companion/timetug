@@ -40,10 +40,31 @@ app. See "Adding a calendar source" in `docs/architecture.md`.
 ## Commits and pull requests
 - Small, focused changes with a clear reason. Conventional-style subjects (`feat:`, `fix:`, `docs:`, `ci:`, `chore:`) are appreciated.
 - Record significant decisions as an ADR in `docs/decisions/`.
-- Fill in the pull request template. CI must pass.
+- Fill in the pull request template. CI must pass, including the DCO, SCA and SAST checks.
+- Add or update tests for behaviour changes and run the relevant tests from [README.md](README.md) and `AGENTS.md`.
+
+## Developer Certificate of Origin (DCO)
+Every commit must assert that you have the right to submit it under the project licence. Add a sign-off
+trailer matching your commit author identity:
+
+```sh
+git commit --signoff
+# or, to add it to the last commit:
+git commit --amend --signoff
+```
+
+The trailer looks like `Signed-off-by: Your Name <you@example.com>`. The `.github/workflows/dco.yml` check
+rejects a pull request when any non-merge commit lacks a matching sign-off. By signing off, you certify the
+Developer Certificate of Origin at https://developercertificate.org/.
 
 ## Working with AI agents
 Agent-assisted contributions are welcome. Agents and humans alike should read `AGENTS.md` first; it has the rules and commands.
+
+## Other project policies
+- [GOVERNANCE.md](GOVERNANCE.md): roles, responsibilities and access review.
+- [SUPPORT.md](SUPPORT.md): supported releases and how to get help.
+- [SECURITY.md](SECURITY.md): private vulnerability reporting and security policies.
+- [docs/dependency-management.md](docs/dependency-management.md), [docs/vulnerability-management.md](docs/vulnerability-management.md) and [docs/secrets-management.md](docs/secrets-management.md): dependency, security-fix and secret handling policies.
 
 ## Licensing
 Source code is source-available under MIT with the Commons Clause (`LICENSE`), which blocks selling the

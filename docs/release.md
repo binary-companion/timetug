@@ -244,3 +244,10 @@ Workflows use `runs-on: macos-26` (the hosted image with Xcode 26 or newer). If 
 - **The Release run fails early with "published and immutable; cannot add assets to an immutable release".** That tag is published and GitHub immutable releases are on, so its assets are locked and the tag cannot be reused. Draft a new release for a higher version and start the workflow manually with that tag. `scripts/release/release-state.sh <tag>` prints `none`, `draft`, `published` or `published-immutable`.
 - **Publishing a release did not start the workflow.** Only `v*` tags start it, and a saved draft never does: use the manual run.
 - **A stable release fails at the appcast step.** See the recovery steps under "Publishing the stable update".
+
+## Verifying a release
+Every release attaches `SHA256SUMS` and its Sigstore bundle `SHA256SUMS.sigstore.json` (signed by the release
+workflow with GitHub OIDC), plus a CycloneDX SBOM for the compiled assets. Users can verify hashes, signature,
+signer identity, notarization and SBOM with the commands in
+[docs/release-verification.md](release-verification.md). The `Release` and `Beta` workflows generate the SBOM,
+manifest and signature before uploading assets.

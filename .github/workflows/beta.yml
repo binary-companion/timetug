@@ -33,6 +33,9 @@ jobs:
       github.event.workflow_run.head_repository.full_name == github.repository
     runs-on: macos-26
     environment: beta
+    permissions:
+      contents: write
+      id-token: write
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
@@ -119,6 +122,50 @@ jobs:
         env:
           SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
         run: scripts/release/sign-update.sh dist/TimeTug.app "dist/TimeTug-${APP_VERSION}.zip" >> "$GITHUB_ENV"
+      - name: Install pinned SBOM and signing tools
+        if: steps.signing.outputs.go == 'true'
+        run: |
+          set -euo pipefail
+          case "$(uname -m)" in
+            arm64) arch=arm64 ;;
+            x86_64) arch=amd64 ;;
+            *) echo "::error::Unsupported architecture $(uname -m)"; exit 1 ;;
+          esac
+          tools="$RUNNER_TEMP/osps-tools"
+          mkdir -p "$tools"
+          syft_version=1.58.0
+          syft_file="syft_${syft_version}_darwin_${arch}.tar.gz"
+          base="https://github.com/anchore/syft/releases/download/v${syft_version}"
+          curl -fsSL -o "$tools/$syft_file" "$base/$syft_file"
+          curl -fsSL -o "$tools/syft_checksums.txt" "$base/syft_${syft_version}_checksums.txt"
+          (cd "$tools" && grep " $syft_file$" syft_checksums.txt | shasum -a 256 -c -)
+          tar -xzf "$tools/$syft_file" -C "$tools"
+          cosign_version=3.1.7
+          cosign_file="cosign-darwin-${arch}"
+          base="https://github.com/sigstore/cosign/releases/download/v${cosign_version}"
+          curl -fsSL -o "$tools/$cosign_file" "$base/$cosign_file"
+          curl -fsSL -o "$tools/cosign_checksums.txt" "$base/cosign_checksums.txt"
+          (cd "$tools" && grep " $cosign_file$" cosign_checksums.txt | shasum -a 256 -c -)
+          chmod +x "$tools/$cosign_file"
+          ln -sf "$tools/$cosign_file" "$tools/cosign"
+          echo "OSPS_TOOLS=$tools" >> "$GITHUB_ENV"
+      - name: Generate CycloneDX SBOM
+        if: steps.signing.outputs.go == 'true'
+        run: |
+          set -euo pipefail
+          test -d dist/TimeTug.app
+          "$OSPS_TOOLS/syft" "dir:dist/TimeTug.app" -o "cyclonedx-json=$RUNNER_TEMP/sbom.cdx.json"
+          mv "$RUNNER_TEMP/sbom.cdx.json" "dist/TimeTug-${APP_VERSION}.sbom.cdx.json"
+      - name: Build beta hash manifest
+        if: steps.signing.outputs.go == 'true'
+        run: |
+          set -euo pipefail
+          (cd dist && shasum -a 256 \
+            "$(basename "$UPDATE_ZIP")" "TimeTug-${APP_VERSION}.sbom.cdx.json") > dist/SHA256SUMS
+      - name: Sign beta hash manifest
+        if: steps.signing.outputs.go == 'true'
+        run: |
+          "$OSPS_TOOLS/cosign" sign-blob --yes --bundle dist/SHA256SUMS.sigstore.json dist/SHA256SUMS
       - name: Create and publish the prerelease
         if: steps.signing.outputs.go == 'true'
         env:
@@ -130,8 +177,9 @@ jobs:
           if git ls-remote --exit-code --tags origin "refs/tags/beta-${BUILD_NUMBER}" >/dev/null 2>&1; then
             echo "::error::tag beta-${BUILD_NUMBER} already exists"; exit 1
           fi
-          gh release create "beta-${BUILD_NUMBER}" "$UPDATE_ZIP" --draft --prerelease \
-            --title "TimeTug ${APP_VERSION}" --target "$HEAD_SHA" \
+          gh release create "beta-${BUILD_NUMBER}" "$UPDATE_ZIP" \
+            "dist/TimeTug-${APP_VERSION}.sbom.cdx.json" "dist/SHA256SUMS" "dist/SHA256SUMS.sigstore.json" \
+            --draft --prerelease --title "TimeTug ${APP_VERSION}" --target "$HEAD_SHA" \
             --notes "Beta build from ${HEAD_SHA}"
           # Publish BEFORE the appcast so the appcast never references an undownloadable asset.
           gh release edit "beta-${BUILD_NUMBER}" --draft=false --prerelease

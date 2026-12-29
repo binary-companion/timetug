@@ -5,6 +5,7 @@
 #
 #   TimeTugEngine-THIRD-PARTY-NOTICES.md  every crate in the statically linked engine (UniFFI is MPL-2.0)
 #   TimeTugEngine-LICENSE                 the engine package's licence
+#   TimeTugEngine-NOTICE                  the engine package's NOTICE, when it has one (Apache-2.0 releases)
 #   KeyboardShortcuts-LICENSE             KeyboardShortcuts' MIT notice
 #
 # Reads from the SwiftPM folder of the same build: SourcePackages sits beside Build/ in the derived data folder
@@ -50,7 +51,8 @@ copy() { # copy <source> <destination name>
 }
 copy "$xcframework/THIRD-PARTY-NOTICES.md" TimeTugEngine-THIRD-PARTY-NOTICES.md
 copy "$xcframework/LICENSE" TimeTugEngine-LICENSE
+if [ -f "$xcframework/NOTICE" ]; then copy "$xcframework/NOTICE" TimeTugEngine-NOTICE; fi
 if [ -s "$keyboard/license" ]; then copy "$keyboard/license" KeyboardShortcuts-LICENSE
 elif [ -s "$keyboard/LICENSE" ]; then copy "$keyboard/LICENSE" KeyboardShortcuts-LICENSE
 else die "licence notice missing or empty: $keyboard/license"; fi
-echo "Licence notices copied to $dest"
+if [ -f "$dest/TimeTugEngine-NOTICE" ]; then echo "Licence notices and NOTICE copied to $dest"; else echo "Licence notices copied to $dest"; fi

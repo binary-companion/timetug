@@ -47,6 +47,9 @@ jobs:
     # Requires approval from the repository owner (Settings > Environments > release) and only
     # runs for master or v* tags.
     environment: release
+    permissions:
+      contents: write
+      id-token: write
     # Serialises two runs for the same tag (for example a UI publish plus a manual dispatch). Not the
     # `appcast` group: sharing it lets GitHub cancel a queued release run when betas queue behind it.
     concurrency:
@@ -190,12 +193,63 @@ jobs:
         run: |
           VERSION="$(cat dist/version.txt)"
           scripts/release/verify-dmg.sh "dist/TimeTug-${VERSION}-unsigned.dmg"
+      - name: Install pinned SBOM and signing tools
+        run: |
+          set -euo pipefail
+          case "$(uname -m)" in
+            arm64) arch=arm64 ;;
+            x86_64) arch=amd64 ;;
+            *) echo "::error::Unsupported architecture $(uname -m)"; exit 1 ;;
+          esac
+          tools="$RUNNER_TEMP/osps-tools"
+          mkdir -p "$tools"
+          syft_version=1.58.0
+          syft_file="syft_${syft_version}_darwin_${arch}.tar.gz"
+          base="https://github.com/anchore/syft/releases/download/v${syft_version}"
+          curl -fsSL -o "$tools/$syft_file" "$base/$syft_file"
+          curl -fsSL -o "$tools/syft_checksums.txt" "$base/syft_${syft_version}_checksums.txt"
+          (cd "$tools" && grep " $syft_file$" syft_checksums.txt | shasum -a 256 -c -)
+          tar -xzf "$tools/$syft_file" -C "$tools"
+          cosign_version=3.1.7
+          cosign_file="cosign-darwin-${arch}"
+          base="https://github.com/sigstore/cosign/releases/download/v${cosign_version}"
+          curl -fsSL -o "$tools/$cosign_file" "$base/$cosign_file"
+          curl -fsSL -o "$tools/cosign_checksums.txt" "$base/cosign_checksums.txt"
+          (cd "$tools" && grep " $cosign_file$" cosign_checksums.txt | shasum -a 256 -c -)
+          chmod +x "$tools/$cosign_file"
+          ln -sf "$tools/$cosign_file" "$tools/cosign"
+          echo "OSPS_TOOLS=$tools" >> "$GITHUB_ENV"
+      - name: Generate CycloneDX SBOM
+        run: |
+          set -euo pipefail
+          VERSION="$(cat dist/version.txt)"
+          test -d dist/TimeTug.app
+          "$OSPS_TOOLS/syft" "dir:dist/TimeTug.app" -o "cyclonedx-json=$RUNNER_TEMP/sbom.cdx.json"
+          mv "$RUNNER_TEMP/sbom.cdx.json" "dist/TimeTug-${VERSION}.sbom.cdx.json"
+      - name: Build hash manifest
+        run: |
+          set -euo pipefail
+          VERSION="$(cat dist/version.txt)"
+          if [ "${{ steps.signing.outputs.has_signing }}" = 'true' ]; then
+            (cd dist && shasum -a 256 \
+              "TimeTug-${VERSION}.dmg" "TimeTug-${VERSION}.dmg.sha256" \
+              "$(basename "$UPDATE_ZIP")" "TimeTug-${VERSION}.sbom.cdx.json") > dist/SHA256SUMS
+          else
+            (cd dist && shasum -a 256 \
+              "TimeTug-${VERSION}-unsigned.dmg" "TimeTug-${VERSION}-unsigned.dmg.sha256" \
+              "TimeTug-${VERSION}.sbom.cdx.json") > dist/SHA256SUMS
+          fi
+          cat dist/SHA256SUMS
+      - name: Sign release hash manifest
+        run: |
+          "$OSPS_TOOLS/cosign" sign-blob --yes --bundle dist/SHA256SUMS.sigstore.json dist/SHA256SUMS
       - name: Publish signed release
         if: steps.signing.outputs.has_signing == 'true'
         run: |
           VERSION="$(cat dist/version.txt)"
           scripts/release/upload-release-assets.sh "$TAG" "$COMMIT" \
-            "dist/TimeTug-${VERSION}.dmg" "dist/TimeTug-${VERSION}.dmg.sha256" "$UPDATE_ZIP"
+            "dist/TimeTug-${VERSION}.dmg" "dist/TimeTug-${VERSION}.dmg.sha256" "$UPDATE_ZIP" \
+            "dist/TimeTug-${VERSION}.sbom.cdx.json" "dist/SHA256SUMS" "dist/SHA256SUMS.sigstore.json"
       - name: Add item to the appcast
         if: steps.signing.outputs.has_signing == 'true'
         run: |
@@ -220,4 +274,5 @@ jobs:
         run: |
           VERSION="$(cat dist/version.txt)"
           scripts/release/upload-release-assets.sh "$TAG" "$COMMIT" \
-            "dist/TimeTug-${VERSION}-unsigned.dmg" "dist/TimeTug-${VERSION}-unsigned.dmg.sha256"
+            "dist/TimeTug-${VERSION}-unsigned.dmg" "dist/TimeTug-${VERSION}-unsigned.dmg.sha256" \
+            "dist/TimeTug-${VERSION}.sbom.cdx.json" "dist/SHA256SUMS" "dist/SHA256SUMS.sigstore.json"
