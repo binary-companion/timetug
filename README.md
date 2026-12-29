@@ -5,6 +5,8 @@
 # TimeTug
 
 [![CI](https://github.com/binary-companion/timetug/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/binary-companion/timetug/actions/workflows/ci.yml)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/binary-companion/timetug/badge)](https://scorecard.dev/viewer/?uri=github.com/binary-companion/timetug)
+[![OSPS Baseline](https://github.com/binary-companion/timetug/actions/workflows/osps-baseline.yml/badge.svg?branch=master)](https://github.com/binary-companion/timetug/actions/workflows/osps-baseline.yml)
 [![License: MIT + Commons Clause](https://img.shields.io/badge/license-MIT%20%2B%20Commons%20Clause-blue.svg)](LICENSE)
 
 A tug when time needs your attention. TimeTug lives in your macOS menu bar, lists today's meetings,
