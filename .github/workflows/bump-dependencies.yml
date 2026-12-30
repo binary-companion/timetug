@@ -128,7 +128,7 @@ jobs:
               git config user.name "timetug-bot[bot]"
               git config user.email "342080999+timetug-bot[bot]@users.noreply.github.com"
               git switch -c "$branch"
-              git commit -am "Bump $LIBRARY to $VERSION"
+              git commit --signoff -am "Bump $LIBRARY to $VERSION"  # the dco check is required
               git push origin "$branch"
             fi
             url="$(gh pr create --base master --head "$branch" \

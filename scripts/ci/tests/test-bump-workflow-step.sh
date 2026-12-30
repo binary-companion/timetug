@@ -226,7 +226,7 @@ $(pr 16 x$P-1.0.1),$(pr 17 $P-1.0.1 true),$(pr 18 $P-1.0.0),$(pr 19 $O-1.0.0)"
   called 'Superseded by #99' || fail "$library: close did not name the new pull request #99"
   # What the pull request carries: branch, commit, bot identity, title, release notes; no label, no reviewer.
   called "git switch -c $P-1.0.3" || fail "$library: the branch was not created from the working tree"
-  called "git commit -am Bump $library to 1.0.3" || fail "$library: the commit message is not 'Bump $library to 1.0.3'"
+  called "git commit --signoff -am Bump $library to 1.0.3" || fail "$library: the commit is not signed off as 'Bump $library to 1.0.3'"
   called 'git config user.name timetug-bot\[bot\]' || fail "$library: the commit author name is not the bot"
   called 'git config user.email 342080999+timetug-bot\[bot\]@users.noreply.github.com' || fail "$library: the commit author email is not the bot"
   [ "$(cat "$T/created.title")" = "Bump $library to 1.0.3" ] || fail "$library: the title is '$(cat "$T/created.title")'"
