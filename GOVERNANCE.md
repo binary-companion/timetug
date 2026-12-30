@@ -32,3 +32,9 @@ policies and the release process current.
 
 The maintainer reviews this document alongside the security policies at least every 12 months and after any
 change to repository ownership or team structure.
+
+## Non-author approval
+
+This project has a single maintainer, so non-author approval cannot currently be met: the maintainer bypasses
+the one-approval ruleset rule to merge their own work. When a second maintainer joins, that bypass will be
+removed and non-author approval will be enforced for every change to the primary branch.
